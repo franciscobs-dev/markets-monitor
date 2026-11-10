@@ -155,9 +155,11 @@ novo; o resto do sistema não muda.
 | Cripto | CoinGecko | 60 s |
 | Forex | Frankfurter (taxas de referência do BCE) | diária |
 | Juros e obrigações | FRED | diária |
-| Índices, ações, matérias-primas | Twelve Data | 15 min |
+| Índices, ações, matérias-primas | Twelve Data | 15 min, ou 30 min se o limite diário verificado não chegar |
 
-Um router escolhe o adaptador pela classe do ativo.
+Um router escolhe o adaptador pela classe do ativo. Os métodos da interface
+recebem o registo completo do ativo, não só o id, para os adaptadores não
+dependerem da base de dados.
 
 **Verificação obrigatória no início da implementação.** A primeira tarefa do
 plano confirma, para cada fonte, os limites atuais do plano gratuito, a
@@ -181,9 +183,14 @@ criptomoedas.
   aberto. Sem utilizadores, não há consumo.
 - Cada pedido a `/api/quotes` lê a cache. Só os ativos com cache expirada são
   pedidos ao fornecedor, em lote.
-- Cada adaptador declara um orçamento diário. Ao atingir 90% do orçamento, o
-  adaptador deixa de chamar a fonte e passa a servir a cache com `stale: true`
-  até ao dia seguinte.
+- Cada adaptador declara um orçamento diário e um limite por minuto. Ao atingir
+  90% do orçamento diário, o adaptador deixa de chamar a fonte e passa a servir
+  a cache com `stale: true` até ao dia seguinte (UTC).
+- Quando há mais ativos expirados do que o limite por minuto permite, são
+  atualizados primeiro os mais antigos. Os restantes são servidos com
+  `stale: true` e atualizados nos pedidos seguintes.
+- Ativos de bolsas fechadas não são atualizados: o último valor recolhido
+  depois do fecho é o dado atual e não conta como desatualizado.
 - O histórico diário fica em cache durante 24 horas.
 
 ## 6. Base de dados
