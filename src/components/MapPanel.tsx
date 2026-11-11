@@ -1,11 +1,16 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useLocale, useT } from "@/i18n";
+import type { MessageKey } from "@/i18n/pt";
+import { useGeoEvents } from "@/hooks/useGeoEvents";
 import { useInstruments } from "@/hooks/useInstruments";
 import { useQuotes } from "@/hooks/useQuotes";
+import { useStoredJson } from "@/hooks/useStoredJson";
 import { formatAsOf, formatPct } from "@/lib/format";
+import { CHOKEPOINTS, CONFLICTS, CONFLICTS_REVIEWED } from "@/lib/geo/static";
+import { MAP_LAYERS, TIME_RANGES, type GeoEvent, type MapLayer, type TimeRange } from "@/lib/geo/types";
 import { buildCountryChanges, LEGEND_STEPS } from "@/lib/map/colors";
 import type { Hover } from "./MapCanvas";
 import { directionClass } from "./QuoteTable";
@@ -19,7 +24,27 @@ function MapLoading() {
 // MapLibre needs the browser's WebGL, so it is loaded on the client only.
 const MapCanvas = dynamic(() => import("./MapCanvas"), { ssr: false, loading: MapLoading });
 
-/** World map coloured by the daily change of each country's main index, with a legend and a table equivalent. */
+const STORAGE_KEY = "mm.map.v1";
+const DEFAULT_LAYERS: Record<MapLayer, boolean> = { performance: true, conflicts: true, chokepoints: true, quakes: true, natural: false };
+const SWATCH: Record<MapLayer, string> = {
+  performance: "var(--map-u2)", conflicts: "var(--map-conflict)", chokepoints: "var(--map-choke)", quakes: "var(--map-quake)", natural: "var(--map-natural)",
+};
+
+type Saved = { layers: Record<MapLayer, boolean>; range: TimeRange };
+
+function parseSaved(value: unknown): Saved {
+  const raw = (value ?? {}) as Partial<Saved>;
+  const layers = { ...DEFAULT_LAYERS };
+  for (const layer of MAP_LAYERS) if (typeof raw.layers?.[layer] === "boolean") layers[layer] = raw.layers[layer];
+  const range = TIME_RANGES.includes(raw.range as TimeRange) ? (raw.range as TimeRange) : "7d";
+  return { layers, range };
+}
+
+/**
+ * World map coloured by the daily change of each country's main index, with
+ * switchable overlays (conflicts, chokepoints, quakes, natural events), a time
+ * filter for the live ones, a legend and a table equivalent.
+ */
 export function MapPanel() {
   const t = useT();
   const { locale } = useLocale();
@@ -29,6 +54,19 @@ export function MapPanel() {
   const { quotes } = useQuotes(indices);
   const changes = useMemo(() => buildCountryChanges(indices, quotes), [indices, quotes]);
   const [hover, setHover] = useState<Hover | null>(null);
+
+  const [{ layers, range }, save] = useStoredJson(STORAGE_KEY, parseSaved);
+  const toggle = (layer: MapLayer) => save({ layers: { ...layers, [layer]: !layers[layer] }, range });
+  const pickRange = (next: TimeRange) => save({ layers, range: next });
+
+  const quakes = useGeoEvents("quakes", range, layers.quakes);
+  const natural = useGeoEvents("natural", range, layers.natural);
+  const events = useMemo(() => [...(quakes.events ?? []), ...(natural.events ?? [])], [quakes.events, natural.events]);
+  const eventsById = useMemo(() => new Map(events.map((e) => [e.id, e])), [events]);
+  const openEvent = useCallback((id: string) => {
+    const event = eventsById.get(id);
+    if (event) window.open(event.url, "_blank", "noopener,noreferrer");
+  }, [eventsById]);
 
   const countryName = useMemo(() => {
     const names = new Intl.DisplayNames([locale], { type: "region" });
@@ -41,48 +79,81 @@ export function MapPanel() {
     };
   }, [locale]);
 
-  const hovered = hover?.iso ? changes[hover.iso] : undefined;
+  const live: Partial<Record<MapLayer, ReturnType<typeof useGeoEvents>>> = { quakes, natural };
+  const status = (layer: MapLayer) => {
+    const s = live[layer];
+    if (!s || !layers[layer]) return null;
+    if (s.isLoading && !s.events) return <span className="text-muted">…</span>;
+    if (s.error && !s.events) return <span className="text-warn">{t("map.layer.unavailable")}</span>;
+    return <span className="num text-muted">{s.events?.length ?? 0}{s.stale ? ` · ${t("table.stale")}` : ""}</span>;
+  };
+
+  const anyLive = layers.quakes || layers.natural;
   const rows = Object.entries(changes).sort((a, b) => b[1].changePct - a[1].changePct);
 
   return (
     <div className="relative flex h-full min-h-72 flex-col overflow-hidden">
       <div className="relative min-h-0 flex-1">
-        <MapCanvas changes={changes} themeKey={theme} onHover={setHover} />
+        <MapCanvas changes={changes} themeKey={theme} locale={locale} layers={layers} events={events} onHover={setHover} onOpenEvent={openEvent} />
+
+        <div className="absolute left-2 top-2 z-10 flex max-w-[calc(100%-4rem)] flex-col gap-2">
+          <div role="group" aria-label={t("map.range")} className="flex w-fit overflow-hidden rounded-md border border-line bg-panel text-xs shadow">
+            {TIME_RANGES.map((r) => (
+              <button key={r} type="button" aria-pressed={r === range} disabled={!anyLive} onClick={() => pickRange(r)}
+                title={anyLive ? undefined : t("map.rangeHint")}
+                className={`num px-2.5 py-1 disabled:opacity-50 ${r === range ? "bg-accent text-accent-text" : "text-muted hover:text-text"}`}>
+                {t(`map.range.${r}` as MessageKey)}
+              </button>
+            ))}
+          </div>
+          <details open className="w-56 rounded-md border border-line bg-panel/95 text-xs shadow">
+            <summary className="cursor-pointer px-2.5 py-1.5 font-semibold uppercase tracking-[0.12em] text-muted">{t("map.layers")}</summary>
+            <fieldset className="flex flex-col gap-1 border-t border-line px-2.5 py-2">
+              <legend className="sr-only">{t("map.layers")}</legend>
+              {MAP_LAYERS.map((layer) => (
+                <label key={layer} className="flex cursor-pointer items-center gap-2">
+                  <input type="checkbox" checked={layers[layer]} onChange={() => toggle(layer)} className="accent-[var(--accent)]" />
+                  <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: SWATCH[layer] }} />
+                  <span className="flex-1 text-text">{t(`map.layer.${layer}` as MessageKey)}</span>
+                  {status(layer)}
+                </label>
+              ))}
+            </fieldset>
+          </details>
+        </div>
+
         {hover && (
-          <div role="tooltip" className="pointer-events-none absolute z-10 max-w-60 rounded-md border border-line bg-panel px-2.5 py-1.5 shadow-lg"
+          <div role="tooltip" className="pointer-events-none absolute z-20 max-w-64 rounded-md border border-line bg-panel px-2.5 py-1.5 shadow-lg"
             style={{ left: hover.x + 12, top: hover.y + 12 }}>
-            <p className="font-medium">{countryName(hover.iso, hover.fallbackName)}</p>
-            {hovered ? (
-              <p className="text-muted">
-                {hovered.name}{" "}
-                <span className={`num ${directionClass(hovered.changePct)}`}>{formatPct(hovered.changePct, locale)}</span>{" "}
-                <time dateTime={hovered.asOf}>{formatAsOf(hovered.asOf, locale)}{hovered.stale ? ` · ${t("table.stale")}` : ""}</time>
-              </p>
-            ) : (
-              <p className="text-muted">{t("map.noData")}</p>
-            )}
+            <HoverBody hover={hover} conflictsOn={layers.conflicts} changes={changes} eventsById={eventsById} countryName={countryName} />
           </div>
         )}
       </div>
 
       <div className="border-t border-line px-3 py-2">
-        <ul aria-label={t("map.legend")} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
-          <li className="font-medium text-text">{t("map.legend")}</li>
-          {LEGEND_STEPS.map((step) => (
-            <li key={step.color} className="flex items-center gap-1.5">
-              <span aria-hidden="true" className="h-2.5 w-4 rounded-sm border border-line" style={{ background: `var(${step.color})` }} />
-              <span className="num">{step.label}</span>
+        {layers.performance && (
+          <ul aria-label={t("map.legend")} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+            <li className="font-medium text-text">{t("map.legend")}</li>
+            {LEGEND_STEPS.map((step) => (
+              <li key={step.color} className="flex items-center gap-1.5">
+                <span aria-hidden="true" className="h-2.5 w-4 rounded-sm border border-line" style={{ background: `var(${step.color})` }} />
+                <span className="num">{step.label}</span>
+              </li>
+            ))}
+            <li className="flex items-center gap-1.5">
+              <span aria-hidden="true" className="h-2.5 w-4 rounded-sm border border-line" style={{ background: "var(--map-none)" }} />
+              {t("map.noData")}
             </li>
-          ))}
-          <li className="flex items-center gap-1.5">
-            <span aria-hidden="true" className="h-2.5 w-4 rounded-sm border border-line" style={{ background: "var(--map-none)" }} />
-            {t("map.noData")}
-          </li>
-        </ul>
-        <p className="mt-1 text-xs text-muted">{t("map.note")}</p>
+          </ul>
+        )}
+        <p className="mt-1 text-xs text-muted">
+          {layers.performance && <>{t("map.note")} </>}
+          {layers.conflicts && <>{t("map.conflictsNote")} {CONFLICTS_REVIEWED}. </>}
+          {anyLive && <>{t("map.liveNote")}</>}
+        </p>
       </div>
 
-      {/* The same data as a table, for screen readers and for countries too small to draw. */}
+      {/* The same data as tables, for screen readers and for countries too small to draw. */}
       <table className="sr-only-table">
         <caption>{t("map.tableCaption")}</caption>
         <thead>
@@ -98,6 +169,69 @@ export function MapPanel() {
           ))}
         </tbody>
       </table>
+      {events.length > 0 && (
+        <table className="sr-only-table">
+          <caption>{t("map.eventsCaption")}</caption>
+          <tbody>
+            {events.map((e) => (
+              <tr key={e.id}><th scope="row"><a href={e.url} target="_blank" rel="noopener noreferrer">{e.title}</a></th><td>{formatAsOf(e.at, locale)}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      )}
     </div>
+  );
+}
+
+function HoverBody({ hover, changes, eventsById, countryName, conflictsOn }: {
+  hover: Hover;
+  conflictsOn: boolean;
+  changes: ReturnType<typeof buildCountryChanges>;
+  eventsById: Map<string, GeoEvent>;
+  countryName: (iso: string | null, fallback?: string) => string;
+}) {
+  const t = useT();
+  const { locale } = useLocale();
+
+  if (hover.kind === "chokepoint") {
+    const c = CHOKEPOINTS.find((p) => p.id === hover.id);
+    if (!c) return null;
+    return (
+      <>
+        <p className="font-medium">{c.name[locale]}</p>
+        <p className="text-muted">{c.note[locale]}</p>
+      </>
+    );
+  }
+  if (hover.kind === "event") {
+    const e = eventsById.get(hover.id);
+    if (!e) return null;
+    return (
+      <>
+        <p className="font-medium">{e.title}</p>
+        <p className="text-muted">
+          {e.category ? `${t(`map.category.${e.category}` as MessageKey)} · ` : ""}
+          <time dateTime={e.at}>{formatAsOf(e.at, locale)}</time>
+        </p>
+        <p className="text-xs text-muted">{t("map.clickToOpen")}</p>
+      </>
+    );
+  }
+  const hovered = hover.iso ? changes[hover.iso] : undefined;
+  const conflict = conflictsOn ? CONFLICTS.find((c) => c.iso === hover.iso) : undefined;
+  return (
+    <>
+      <p className="font-medium">{countryName(hover.iso, hover.fallbackName)}</p>
+      {conflict && <p className="text-down">{t(`map.conflict.${conflict.level}` as MessageKey)}</p>}
+      {hovered ? (
+        <p className="text-muted">
+          {hovered.name}{" "}
+          <span className={`num ${directionClass(hovered.changePct)}`}>{formatPct(hovered.changePct, locale)}</span>{" "}
+          <time dateTime={hovered.asOf}>{formatAsOf(hovered.asOf, locale)}{hovered.stale ? ` · ${t("table.stale")}` : ""}</time>
+        </p>
+      ) : (
+        <p className="text-muted">{t("map.noData")}</p>
+      )}
+    </>
   );
 }

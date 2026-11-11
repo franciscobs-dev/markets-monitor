@@ -27,6 +27,12 @@
   --map-u3: #0b7a40;
   --map-none: #e6e9ef;
   --map-stroke: #ffffff;
+
+  /* Map overlays. */
+  --map-conflict: #b0177f;
+  --map-choke: #1d5fd0;
+  --map-quake: #d35400;
+  --map-natural: #7b3fc4;
 }
 
 /* Dark theme (default). */
@@ -53,6 +59,11 @@
   --map-u3: #34c57a;
   --map-none: #212938;
   --map-stroke: #0a0d12;
+
+  --map-conflict: #ff4fb8;
+  --map-choke: #5aa2ff;
+  --map-quake: #ffa23a;
+  --map-natural: #c08cff;
   color-scheme: dark;
 }
 

@@ -2,6 +2,7 @@
 
 import { Suspense } from "react";
 import { useT } from "@/i18n";
+import { LivePanel } from "./LivePanel";
 import { MapPanel } from "./MapPanel";
 import { MarketTabs } from "./MarketTabs";
 import { NewsPanel } from "./NewsPanel";
@@ -9,9 +10,9 @@ import { Panel } from "./Panel";
 import { Watchlist } from "./Watchlist";
 
 /**
- * The four fixed zones. From 1024 px: map (55%) beside markets and watchlist
- * (45%), news across the bottom. Below that the zones stack: markets, news,
- * watchlist, map.
+ * The five fixed zones. From 1024 px: map (55%) beside markets and watchlist
+ * (45%), then news beside live video. Below that the zones stack: markets,
+ * news, watchlist, map, live video.
  */
 export function Dashboard() {
   const t = useT();
@@ -27,8 +28,11 @@ export function Dashboard() {
       <Panel title={t("panel.watchlist")} className="order-3 lg:order-none">
         <Watchlist />
       </Panel>
-      <Panel title={t("panel.news")} className="order-2 lg:order-none lg:col-span-2">
+      <Panel title={t("panel.news")} className="order-2 lg:order-none">
         <NewsPanel />
+      </Panel>
+      <Panel title={t("panel.live")} className="order-5 lg:order-none">
+        <LivePanel />
       </Panel>
     </main>
   );

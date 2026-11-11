@@ -37,6 +37,25 @@ mundial). Acrescentar um feed RSS é acrescentar uma linha a esse ficheiro.
   excedido; em IPs partilhados (alguns servidores na cloud) pode falhar com
   frequência.
 
+## Mapa e vídeo ao vivo
+
+Camadas do mapa, ligadas e desligadas na lista do canto superior esquerdo (a
+escolha fica guardada no browser):
+
+- Desempenho por país: variação diária do ETF de cada país.
+- Zonas de conflito: lista mantida à mão em `src/lib/geo/static.ts`, com a data
+  da última revisão. Não se atualiza sozinha.
+- Estreitos marítimos: pontos de estrangulamento do comércio de petróleo e
+  contentores, no mesmo ficheiro.
+- Sismos M4,5+ (USGS) e tempestades, incêndios, vulcões e cheias (NASA EONET):
+  fontes públicas sem chave, lidas por `/api/geo` no máximo a cada 10 minutos.
+  O período (24h, 7d, 30d) aplica-se a estas duas.
+
+O painel "Ao vivo" mostra canais de notícias e webcams do YouTube
+(`src/lib/live/channels.ts`). Os canais usam o direto do canal, por isso não
+mudam quando o vídeo muda; uma webcam que deixe de emitir precisa de um id novo
+nesse ficheiro.
+
 ## Requisitos
 
 - Node.js 22
