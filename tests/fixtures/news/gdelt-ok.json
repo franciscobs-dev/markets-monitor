@@ -1,0 +1,6 @@
+{"articles": [
+ {"url": "https://www.reuters.com/markets/oil-prices-rise-opec-cuts-2026-11-11/", "url_mobile": "", "title": "Oil prices rise as OPEC+ extends cuts", "seendate": "20261111T094500Z", "socialimage": "", "domain": "reuters.com", "language": "English", "sourcecountry": "United States"},
+ {"url": "https://www.ft.com/content/abc", "url_mobile": "", "title": "ECB holds rates &amp; signals patience", "seendate": "20261111T091500Z", "socialimage": "", "domain": "ft.com", "language": "English", "sourcecountry": "United Kingdom"},
+ {"url": "javascript:alert(1)", "title": "Bad link", "seendate": "20261111T090000Z", "domain": "evil.test"},
+ {"url": "https://example.com/no-date", "title": "No date", "seendate": "garbage", "domain": "example.com"}
+]}
