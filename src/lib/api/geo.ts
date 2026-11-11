@@ -2,6 +2,8 @@ import { LIVE_LAYERS, TIME_RANGES, type GeoEvent, type LiveLayer, type TimeRange
 
 /** Each layer and range is read from its source at most this often. */
 export const GEO_TTL_MS = 10 * 60_000;
+/** GDELT Cloud is paid per query: fighting is read at most every 30 minutes. */
+export const FIGHTING_TTL_MS = 30 * 60_000;
 /** After a failure, the source is left alone for this long. */
 export const GEO_RETRY_MS = 2 * 60_000;
 
@@ -42,7 +44,8 @@ export function createGeoHandler(deps: GeoApiDeps) {
       let entry = cache.get(key);
       if (!entry) cache.set(key, (entry = { events: [], fetchedAt: null, failedAt: null }));
       const at = now().getTime();
-      const fresh = entry.fetchedAt && at - entry.fetchedAt.getTime() < GEO_TTL_MS;
+      const ttl = layer === "fighting" ? FIGHTING_TTL_MS : GEO_TTL_MS;
+      const fresh = entry.fetchedAt && at - entry.fetchedAt.getTime() < ttl;
       const resting = entry.failedAt && at - entry.failedAt.getTime() < GEO_RETRY_MS;
       if (!fresh && !resting) await refresh(key, entry, layer, range);
 

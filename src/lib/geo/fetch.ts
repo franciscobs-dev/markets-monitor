@@ -1,3 +1,4 @@
+import { fetchFighting } from "./gdelt-cloud";
 import { parseEonet, parseUsgs } from "./parse";
 import { GeoSourceError, RANGE_DAYS, type GeoEvent, type LiveLayer, type TimeRange } from "./types";
 
@@ -7,7 +8,7 @@ const MAX_BYTES = 5 * 1024 * 1024;
 
 const USGS_FEED: Record<TimeRange, string> = { "24h": "4.5_day", "7d": "4.5_week", "30d": "4.5_month" };
 
-export function sourceUrl(layer: LiveLayer, range: TimeRange): string {
+export function sourceUrl(layer: Exclude<LiveLayer, "fighting">, range: TimeRange): string {
   return layer === "quakes"
     ? `https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/${USGS_FEED[range]}.geojson`
     : `https://eonet.gsfc.nasa.gov/api/v3/events?status=open&days=${RANGE_DAYS[range]}`;
@@ -15,6 +16,11 @@ export function sourceUrl(layer: LiveLayer, range: TimeRange): string {
 
 /** Reads one live layer. Any failure becomes a GeoSourceError. */
 export async function fetchLayer(layer: LiveLayer, range: TimeRange, fetchFn: typeof fetch = fetch, now: Date = new Date()): Promise<GeoEvent[]> {
+  if (layer === "fighting") {
+    const key = process.env.GDELT_API_KEY;
+    if (!key) throw new GeoSourceError("fighting: GDELT_API_KEY is not set");
+    return fetchFighting(key, range, fetchFn, now);
+  }
   let body: string;
   try {
     const response = await fetchFn(sourceUrl(layer, range), {

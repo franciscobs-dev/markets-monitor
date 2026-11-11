@@ -33,6 +33,11 @@
   --map-choke: #1d5fd0;
   --map-quake: #d35400;
   --map-natural: #7b3fc4;
+  --map-fighting: #d7261e;
+  --map-ocean: #d9e4f2;
+  --map-space: #eef2f8;
+  --map-grid: #b9cbe2;
+  --map-glow: #7fb0ff;
 }
 
 /* Dark theme (default). */
@@ -64,6 +69,11 @@
   --map-choke: #5aa2ff;
   --map-quake: #ffa23a;
   --map-natural: #c08cff;
+  --map-fighting: #ff3b30;
+  --map-ocean: #0c1a2c;
+  --map-space: #05070b;
+  --map-grid: #18304f;
+  --map-glow: #3d7fe0;
   color-scheme: dark;
 }
 

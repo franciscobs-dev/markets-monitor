@@ -15,9 +15,21 @@ test("plays the first TV channel's live slot, muted, and switches channel", asyn
   expect(frame().src).toContain("/embed/live_stream?channel=UCIALMKvObZNtJ6AmdCLP7Lg");
   expect(frame().src).toContain("mute=1");
 
-  await userEvent.click(screen.getByRole("button", { name: "DW" }));
-  expect(screen.getByRole("button", { name: "DW" })).toHaveAttribute("aria-pressed", "true");
+  await userEvent.click(screen.getByRole("button", { name: "Internacional" }));
+  await userEvent.click(screen.getByRole("button", { name: "DW News" }));
+  expect(screen.getByRole("button", { name: "DW News" })).toHaveAttribute("aria-pressed", "true");
   expect(frame().src).toContain("channel=UCknLrEdhRCp1aegoMqRaCZg");
+});
+
+test("shows four channels side by side and swaps the oldest for a new one", async () => {
+  renderWithProviders(<LivePanel />);
+  await userEvent.click(screen.getByRole("button", { name: "4 ecrãs" }));
+  expect(screen.getAllByTitle(/Ao vivo:/)).toHaveLength(4);
+  await userEvent.click(screen.getByRole("button", { name: "Yahoo Finance" }));
+  const titles = screen.getAllByTitle(/Ao vivo:/).map((f) => f.getAttribute("title"));
+  expect(titles).toHaveLength(4);
+  expect(titles).toContain("Ao vivo: Yahoo Finance");
+  expect(titles).not.toContain("Ao vivo: Bloomberg");
 });
 
 test("webcams filter by region and remember the choice", async () => {
