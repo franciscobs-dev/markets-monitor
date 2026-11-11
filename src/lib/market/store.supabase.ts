@@ -48,6 +48,19 @@ export function createSupabaseStore(client: SupabaseClient = createAdminClient()
       await write([{ instrument_id: key, quote: candles, fetched_at: now.toISOString() }]);
     },
 
+    // Failed attempts share the table, under their own key prefix.
+    async getFailures(ids) {
+      const found = new Map<string, Date>();
+      for (const row of await read(ids.map((id) => `failed:${id}`))) {
+        found.set(row.instrument_id.slice("failed:".length), new Date(row.fetched_at));
+      }
+      return found;
+    },
+
+    async putFailures(ids, now) {
+      await write(ids.map((id) => ({ instrument_id: `failed:${id}`, quote: {}, fetched_at: now.toISOString() })));
+    },
+
     async getUsage(provider, now) {
       const { data, error } = await client
         .from("provider_usage")

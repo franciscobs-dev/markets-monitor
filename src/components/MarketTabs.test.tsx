@@ -75,7 +75,20 @@ test("the ticker shows each instrument's short name, price and signed change", a
   const item = await waitFor(() => screen.getByRole("link", { name: /S&P 500/ }));
   await waitFor(() => expect(item).toHaveTextContent("100,00"));
   expect(item).toHaveTextContent("+1,52%");
-  expect(item).not.toHaveTextContent("via SPY");
+  // The ETF behind an index stays visible, and so does the time of the data.
+  expect(item).toHaveTextContent("S&P 500 (via SPY)");
+  expect(item.querySelector("time")).toHaveAttribute("datetime", "2026-11-10T15:04:00.000Z");
   expect(item).toHaveAttribute("href", "/ativo/sp500");
   expect(screen.getAllByRole("listitem")).toHaveLength(2);
+});
+
+test("the ticker marks an out-of-date quote", async () => {
+  vi.unstubAllGlobals();
+  mockFetch({
+    "/api/instruments": () => ({ body: { instruments: catalog } }),
+    "/api/quotes": () => ({ body: { quotes: [quoteOf("btc", { stale: true })] } }),
+  });
+  renderWithProviders(<TickerBar ids={["btc"]} />);
+  const item = await waitFor(() => screen.getByRole("link", { name: /Bitcoin/ }));
+  await waitFor(() => expect(item).toHaveTextContent("Dado desatualizado"));
 });

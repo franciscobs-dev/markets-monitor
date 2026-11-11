@@ -1,6 +1,6 @@
 import { renderHook, waitFor } from "@testing-library/react";
 import { instrumentOf, mockFetch, Providers, quoteOf } from "@/test-utils";
-import { quotesUrl, refreshMs, useQuotes } from "./useQuotes";
+import { nextRefreshMs, quotesUrl, refreshMs, useQuotes } from "./useQuotes";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -33,4 +33,25 @@ test("refresh interval follows the fastest class, never below 30 s", () => {
   expect(refreshMs([instrumentOf("sp500", { assetClass: "index" })])).toBe(1_800_000);
   expect(refreshMs([instrumentOf("sp500", { assetClass: "index" }), instrumentOf("btc")])).toBe(120_000);
   expect(refreshMs([])).toBe(30_000);
+});
+
+test("polls every minute while a quote is missing or out of date, at the normal pace otherwise", () => {
+  const list = [instrumentOf("sp500", { assetClass: "index" }), instrumentOf("nasdaq100", { assetClass: "index" })];
+  expect(nextRefreshMs(list, [quoteOf("sp500"), quoteOf("nasdaq100")])).toBe(1_800_000);
+  expect(nextRefreshMs(list, [quoteOf("sp500")])).toBe(60_000);
+  expect(nextRefreshMs(list, [quoteOf("sp500"), quoteOf("nasdaq100", { stale: true })])).toBe(60_000);
+  expect(nextRefreshMs(list, undefined)).toBe(60_000);
+  expect(nextRefreshMs([instrumentOf("btc")], [quoteOf("btc", { stale: true })])).toBe(60_000);
+});
+
+test("when a later request fails, the quotes kept from before are marked out of date", async () => {
+  let ok = true;
+  mockFetch({ "/api/quotes": () => (ok ? { body: { quotes: [quoteOf("btc")] } } : { status: 500, body: {} }) });
+  const list = [instrumentOf("btc")];
+  const { result } = renderHook(() => useQuotes(list), { wrapper: Providers });
+  await waitFor(() => expect(result.current.quotes.get("btc")?.stale).toBe(false));
+  ok = false;
+  await result.current.refresh();
+  await waitFor(() => expect(result.current.error).toBeDefined());
+  expect(result.current.quotes.get("btc")).toMatchObject({ price: 100, stale: true });
 });

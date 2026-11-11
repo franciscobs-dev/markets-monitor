@@ -23,8 +23,8 @@ test("the legend has seven steps, from strongest fall to strongest rise", () => 
 test("buildCountryChanges maps country code to changePct", () => {
   const quotes = new Map([["a", quoteOf("a", { changePct: 1.2 })], ["b", quoteOf("b", { changePct: -0.4 })]]);
   expect(buildCountryChanges([index("a", "US"), index("b", "DE")], quotes)).toEqual({
-    US: { changePct: 1.2, instrumentId: "a", name: "A", asOf: "2026-11-10T15:04:00.000Z" },
-    DE: { changePct: -0.4, instrumentId: "b", name: "B", asOf: "2026-11-10T15:04:00.000Z" },
+    US: { changePct: 1.2, instrumentId: "a", name: "A", asOf: "2026-11-10T15:04:00.000Z", stale: false },
+    DE: { changePct: -0.4, instrumentId: "b", name: "B", asOf: "2026-11-10T15:04:00.000Z", stale: false },
   });
 });
 

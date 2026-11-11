@@ -56,7 +56,7 @@ export function MapPanel() {
               <p className="text-muted">
                 {hovered.name}{" "}
                 <span className={`num ${directionClass(hovered.changePct)}`}>{formatPct(hovered.changePct, locale)}</span>{" "}
-                <time dateTime={hovered.asOf}>{formatAsOf(hovered.asOf, locale)}</time>
+                <time dateTime={hovered.asOf}>{formatAsOf(hovered.asOf, locale)}{hovered.stale ? ` · ${t("table.stale")}` : ""}</time>
               </p>
             ) : (
               <p className="text-muted">{t("map.noData")}</p>
@@ -93,7 +93,7 @@ export function MapPanel() {
             <tr key={iso}>
               <th scope="row">{countryName(iso, iso)}</th>
               <td>{change.name}</td>
-              <td>{formatPct(change.changePct, locale)}</td>
+              <td>{formatPct(change.changePct, locale)}{change.stale ? ` (${t("table.stale")})` : ""}</td>
             </tr>
           ))}
         </tbody>

@@ -28,6 +28,8 @@ export type Quote = {
   delayed: boolean;
   /** True when served from an expired cache entry. */
   stale: boolean;
+  /** Set when the source gives a date with no time; `asOf` is then that date at 00:00 UTC. */
+  dateOnly?: boolean;
 };
 
 export type Candle = { time: string; open: number; high: number; low: number; close: number };

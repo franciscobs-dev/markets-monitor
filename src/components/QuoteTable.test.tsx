@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useSWRConfig } from "swr";
 import { instrumentOf, mockFetch, quoteOf, renderWithProviders } from "@/test-utils";
 import { QuoteTable } from "./QuoteTable";
 import { Panel } from "./Panel";
@@ -91,4 +92,21 @@ test("Panel shows a retry button when a child throws", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
   expect(screen.getByText("recovered")).toBeInTheDocument();
   spy.mockRestore();
+});
+
+test("when refreshing fails, the old figures stay but are marked out of date and the error is shown", async () => {
+  let ok = true;
+  mockFetch({ "/api/quotes": () => (ok ? { body: { quotes: [quoteOf("btc")] } } : { status: 500, body: {} }) });
+  // A button that makes SWR ask again, standing in for the polling timer.
+  const Revalidate = () => {
+    const { mutate } = useSWRConfig();
+    return <button onClick={() => mutate(() => true)}>revalidate</button>;
+  };
+  renderWithProviders(<><QuoteTable instruments={[btc]} /><Revalidate /></>);
+  await screen.findByText("100,00");
+  ok = false;
+  await userEvent.click(screen.getByRole("button", { name: "revalidate" }));
+  expect(await screen.findByText("Não foi possível carregar as cotações.")).toBeInTheDocument();
+  expect(within(rowOf("Bitcoin")).getByText("Dado desatualizado")).toBeInTheDocument();
+  expect(rowOf("Bitcoin")).toHaveTextContent("100,00");
 });

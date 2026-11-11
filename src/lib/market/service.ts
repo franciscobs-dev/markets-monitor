@@ -1,4 +1,4 @@
-import { DAILY_BUDGET_SHARE, HISTORY_TTL_SECONDS, PROVIDER_CONFIG } from "./config";
+import { DAILY_BUDGET_SHARE, FAILURE_COOLDOWN_SECONDS, HISTORY_TTL_SECONDS, POST_CLOSE_MARGIN_SECONDS, PROVIDER_CONFIG } from "./config";
 import type { CachedQuote, QuoteStore } from "./store";
 import { ProviderError, type AssetClass, type Candle, type Instrument, type MarketDataProvider, type ProviderId, type Quote, type Range } from "./types";
 
@@ -31,7 +31,11 @@ export function createQuoteService(deps: QuoteServiceDeps) {
     const age = at.getTime() - cached.fetchedAt.getTime();
     if (age <= PROVIDER_CONFIG[provider].ttlSeconds * 1000) return false;
     const closed = instrument.exchange !== null && !deps.isOpen(instrument.exchange, at);
-    if (closed && cached.fetchedAt > deps.lastClose(instrument.exchange!, at)) return false;
+    if (closed) {
+      // The closing value is settled only some time after the close: sources are delayed.
+      const settled = deps.lastClose(instrument.exchange!, at).getTime() + POST_CLOSE_MARGIN_SECONDS * 1000;
+      if (cached.fetchedAt.getTime() > settled) return false;
+    }
     return true;
   }
 
@@ -44,9 +48,16 @@ export function createQuoteService(deps: QuoteServiceDeps) {
 
   async function refresh(provider: MarketDataProvider, instruments: Instrument[]) {
     const at = now();
-    const cached = await deps.store.getCached(instruments.map((i) => i.id));
+    const ids = instruments.map((i) => i.id);
+    const [cached, failures] = await Promise.all([deps.store.getCached(ids), deps.store.getFailures(ids)]);
+    // An instrument that just failed waits out a cool-down, so a broken source
+    // or a dead symbol cannot spend the request budget poll after poll.
+    const coolingDown = (id: string) => {
+      const failedAt = failures.get(id);
+      return failedAt !== undefined && at.getTime() - failedAt.getTime() < FAILURE_COOLDOWN_SECONDS * 1000;
+    };
     const due = instruments
-      .filter((i) => needsRefresh(i, cached.get(i.id), provider.id, at))
+      .filter((i) => needsRefresh(i, cached.get(i.id), provider.id, at) && !coolingDown(i.id))
       // Never-fetched first, then the oldest entries.
       .sort((a, b) => (cached.get(a.id)?.fetchedAt.getTime() ?? 0) - (cached.get(b.id)?.fetchedAt.getTime() ?? 0));
     if (due.length === 0) return;
@@ -58,12 +69,16 @@ export function createQuoteService(deps: QuoteServiceDeps) {
 
     // Charged before the call: a failed or slow request still used the provider's quota.
     await deps.store.addUsage(provider.id, perSymbol ? batch.length : 1, at);
+    let received = new Set<string>();
     try {
       const quotes = await provider.getQuotes(batch);
       await deps.store.putCached(quotes.map((q) => ({ ...q, stale: false })), at);
+      received = new Set(quotes.map((q) => q.instrumentId));
     } catch (error) {
       if (!(error instanceof ProviderError)) console.error(`[market] ${provider.id} failed unexpectedly`, error);
     }
+    const missed = batch.filter((i) => !received.has(i.id)).map((i) => i.id);
+    if (missed.length > 0) await deps.store.putFailures(missed, at);
   }
 
   function enqueue(provider: MarketDataProvider, instruments: Instrument[]) {

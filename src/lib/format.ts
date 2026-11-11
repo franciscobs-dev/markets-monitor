@@ -39,12 +39,17 @@ export function formatPct(n: number, locale: Locale): string {
   return `${signed(n, locale, 2)}%`;
 }
 
-/** Time of a data point: HH:mm when it is from today, otherwise day and month. */
-export function formatAsOf(iso: string, locale: Locale, now: Date = new Date(), timeZone?: string): string {
+/**
+ * Time of a data point: HH:mm when it is from today, otherwise day and month.
+ * A date-only value (daily series) always shows its own calendar date, read in
+ * UTC, so it does not shift a day or gain a made-up time in the viewer's zone.
+ */
+export function formatAsOf(iso: string, locale: Locale, now: Date = new Date(), timeZone?: string, dateOnly = false): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "—";
+  if (dateOnly) timeZone = "UTC";
   const dayKey = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone, dateStyle: "short" }).format(d);
-  if (dayKey(date) === dayKey(now)) {
+  if (!dateOnly && dayKey(date) === dayKey(now)) {
     return new Intl.DateTimeFormat(INTL_LOCALE[locale], { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(date);
   }
   // Day and month are formatted apart: some locales turn { day, month: "short" } into "9/11".

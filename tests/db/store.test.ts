@@ -50,3 +50,11 @@ test("history is stored under its own key", async () => {
   await store.putHistory(key, candles, NOW);
   expect(await store.getHistory(key)).toEqual({ candles, fetchedAt: NOW });
 });
+
+test("failed attempts are stored and read back per instrument", async () => {
+  const id = `fail-test-${crypto.randomUUID()}`;
+  expect((await store.getFailures([id])).size).toBe(0);
+  await store.putFailures([id], NOW);
+  expect((await store.getFailures([id, "other"])).get(id)).toEqual(NOW);
+  expect((await store.getCached([id])).size).toBe(0);
+});

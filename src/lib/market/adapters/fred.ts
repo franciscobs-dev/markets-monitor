@@ -49,6 +49,7 @@ export function createFredProvider(
           asOf: `${latest.date}T00:00:00.000Z`,
           delayed: true,
           stale: false,
+          dateOnly: true,
         });
       });
       if (quotes.length === 0) throw new ProviderError("FRED returned no usable series");

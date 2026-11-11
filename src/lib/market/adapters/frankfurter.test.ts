@@ -74,3 +74,9 @@ test("getHistory returns ascending daily candles for 1M", async () => {
   expect(candles[4].close).toBeCloseTo(177.38 / 1.1214, 10);
   expect(new URL(calls[0].url).pathname).toBe("/v1/2026-10-11..");
 });
+
+test("quotes are marked date-only", async () => {
+  const { fn } = fakeFetch(() => ({ body: series }));
+  const [eurusd] = await createFrankfurterProvider(fn, now).getQuotes([instrument("eurusd")]);
+  expect(eurusd.dateOnly).toBe(true);
+});

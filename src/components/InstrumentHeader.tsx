@@ -31,7 +31,7 @@ export function InstrumentHeader({ instrument }: { instrument: PublicInstrument 
             </p>
             <p className="num text-xs text-muted">
               {quote.delayed && <span className="mr-1.5 rounded border border-line px-1">{t("table.delayed")}</span>}
-              <time dateTime={quote.asOf}>{formatAsOf(quote.asOf, locale)}</time>
+              <time dateTime={quote.asOf}>{formatAsOf(quote.asOf, locale, undefined, undefined, quote.dateOnly)}</time>
               {quote.stale && <span className="ml-1.5 text-warn">{t("table.stale")}</span>}
             </p>
           </>

@@ -76,3 +76,9 @@ test("getHistory returns ascending daily candles for 1M", async () => {
   expect(candles[10].time).toBe("2026-11-09");
   expect(new URL(calls[0].url).searchParams.get("cosd")).toBe("2026-10-11");
 });
+
+test("quotes are marked date-only", async () => {
+  const { fn } = fakeFetch(() => ({ body: csv }));
+  const [us10y] = await createFredProvider(fn, now).getQuotes([instrument("us10y")]);
+  expect(us10y.dateOnly).toBe(true);
+});

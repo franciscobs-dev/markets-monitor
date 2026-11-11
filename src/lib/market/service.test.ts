@@ -198,7 +198,7 @@ test("a batch provider is charged one request per call, a per-symbol provider on
 test("closed market with cache newer than last close: no call, stale=false", async () => {
   const lastClose = new Date("2026-11-10T21:00:00Z");
   const { service, store, clock, twelvedata } = setup({ isOpen: false, lastClose });
-  await store.putCached([quote("sp500", 5)], new Date("2026-11-10T21:10:00Z"));
+  await store.putCached([quote("sp500", 5)], new Date("2026-11-10T21:30:00Z"));
   clock.now = new Date("2026-11-11T09:00:00Z");
   const quotes = await service.getQuotes([instrument("sp500")]);
   expect(twelvedata.quoteCalls).toHaveLength(0);
@@ -261,4 +261,71 @@ test("history: no call once the daily budget is spent", async () => {
   await store.addUsage("coingecko", PROVIDER_CONFIG.coingecko.perDay, new Date(T0.getTime() - minutes(30)));
   await expect(service.getHistory(btc, "1M")).rejects.toBeInstanceOf(ProviderError);
   expect(coingecko.historyCalls).toBe(0);
+});
+
+test("closed market: a quote fetched right after the close is refreshed once more, since it may be a delayed pre-close price", async () => {
+  const lastClose = new Date("2026-11-10T21:00:00Z");
+  const { service, store, clock, twelvedata } = setup({ isOpen: false, lastClose });
+  await store.putCached([quote("sp500", 5)], new Date("2026-11-10T21:01:00Z"));
+  clock.now = new Date("2026-11-10T22:00:00Z");
+  const [refreshed] = await service.getQuotes([instrument("sp500")]);
+  expect(twelvedata.quoteCalls).toEqual([["sp500"]]);
+  expect(refreshed.stale).toBe(false);
+  clock.now = new Date("2026-11-11T09:00:00Z");
+  await service.getQuotes([instrument("sp500")]);
+  expect(twelvedata.quoteCalls).toHaveLength(1);
+});
+
+test("a failing provider is not called again, nor charged, during the cool-down", async () => {
+  const { service, store, clock, twelvedata } = setup();
+  twelvedata.fail = true;
+  await service.getQuotes(indices(3));
+  clock.now = new Date(T0.getTime() + minutes(1));
+  await service.getQuotes(indices(3));
+  clock.now = new Date(T0.getTime() + minutes(4));
+  await service.getQuotes(indices(3));
+  expect(twelvedata.quoteCalls).toHaveLength(1);
+  expect((await store.getUsage("twelvedata", clock.now)).day).toBe(3);
+});
+
+test("after the cool-down a failed instrument is tried again", async () => {
+  const { service, clock, twelvedata } = setup();
+  twelvedata.fail = true;
+  await service.getQuotes(indices(3));
+  twelvedata.fail = false;
+  clock.now = new Date(T0.getTime() + minutes(5) + 1000);
+  const quotes = await service.getQuotes(indices(3));
+  expect(twelvedata.quoteCalls).toHaveLength(2);
+  expect(quotes).toHaveLength(3);
+});
+
+test("a symbol the provider never returns does not take a slot on every poll", async () => {
+  const store = createMemoryStore();
+  const calls: string[][] = [];
+  const clock = { now: T0 };
+  const provider: MarketDataProvider = {
+    id: "twelvedata",
+    async getQuotes(list) {
+      calls.push(list.map((i) => i.id));
+      return list.filter((i) => i.id !== "sp500").map((i) => quote(i.id));
+    },
+    async getHistory() { return []; },
+  };
+  const service = createQuoteService({ store, getProvider: () => provider, isOpen: () => true, lastClose: () => new Date(0), now: () => clock.now });
+  await service.getQuotes(indices(3));
+  clock.now = new Date(T0.getTime() + minutes(1));
+  await service.getQuotes(indices(3));
+  expect(calls).toEqual([["sp500", "nasdaq100", "msci-de"]]);
+  clock.now = new Date(T0.getTime() + minutes(6));
+  await service.getQuotes(indices(3));
+  expect(calls[1]).toEqual(["sp500"]);
+});
+
+test("concurrent calls during a failure make one provider request and one charge", async () => {
+  const { service, store, coingecko } = setup();
+  coingecko.fail = true;
+  coingecko.delayMs = 20;
+  await Promise.all([service.getQuotes([btc]), service.getQuotes([btc]), service.getQuotes([btc])]);
+  expect(coingecko.quoteCalls).toHaveLength(1);
+  expect((await store.getUsage("coingecko", T0)).day).toBe(1);
 });

@@ -10,7 +10,7 @@ import { useQuotes } from "@/hooks/useQuotes";
 /** Colour class for a change. The sign in the text carries the same information. */
 export const directionClass = (n: number) => (n > 0 ? "text-up" : n < 0 ? "text-down" : "text-muted");
 
-function StaleMark({ label }: { label: string }) {
+export function StaleMark({ label }: { label: string }) {
   return (
     <span className="ml-1 inline-flex text-warn" title={label}>
       <svg aria-hidden="true" viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="currentColor">
@@ -55,7 +55,7 @@ export function QuoteTable({ instruments, onRemove, now, timeZone }: {
         <td className="num px-3 py-2"><span className={tone}>{formatPct(quote.changePct, locale)}</span></td>
         <td className="num px-3 py-2 text-muted">
           {quote.delayed && <span className="mr-1.5 rounded border border-line px-1 text-[0.6875rem] text-muted">{t("table.delayed")}</span>}
-          <time dateTime={quote.asOf}>{formatAsOf(quote.asOf, locale, now, timeZone)}</time>
+          <time dateTime={quote.asOf}>{formatAsOf(quote.asOf, locale, now, timeZone, quote.dateOnly)}</time>
           {quote.stale && <StaleMark label={t("table.stale")} />}
         </td>
       </>
@@ -65,7 +65,7 @@ export function QuoteTable({ instruments, onRemove, now, timeZone }: {
   return (
     // relative: keeps visually hidden labels inside the scroll area, so they cannot widen the page.
     <div className="relative overflow-x-auto">
-      {error && quotes.size === 0 && <p role="alert" className="px-3 py-2 text-down">{t("table.error")}</p>}
+      {error && <p role="alert" className="px-3 py-2 text-down">{t("table.error")}</p>}
       <table className="w-full border-collapse" aria-busy={loading}>
         <thead>
           <tr className="text-xs text-muted">

@@ -11,6 +11,8 @@ const SYSTEM_CHROMIUM = "/opt/pw-browsers/chromium";
 
 export default defineConfig({
   testDir: "e2e",
+  globalSetup: "./e2e/global-cache.ts",
+  globalTeardown: "./e2e/global-cache.ts",
   // The tests share one database and one quote cache.
   workers: 1,
   fullyParallel: false,

@@ -28,7 +28,7 @@ export function colorForChange(changePct: number | undefined): MapColor {
   return "--map-u3";
 }
 
-export type CountryChange = { changePct: number; instrumentId: string; name: string; asOf: string };
+export type CountryChange = { changePct: number; instrumentId: string; name: string; asOf: string; stale: boolean };
 
 /**
  * Daily change per country (ISO alpha-2). A country with several indices
@@ -44,6 +44,7 @@ export function buildCountryChanges(indices: PublicInstrument[], quotes: Map<str
       instrumentId: instrument.id,
       name: instrument.name,
       asOf: quote.asOf,
+      stale: quote.stale,
     };
   }
   return byCountry;

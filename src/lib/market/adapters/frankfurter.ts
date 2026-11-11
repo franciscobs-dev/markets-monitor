@@ -67,6 +67,7 @@ export function createFrankfurterProvider(
           asOf: `${latest.date}T00:00:00.000Z`,
           delayed: true,
           stale: false,
+          dateOnly: true,
         });
       });
       return quotes;

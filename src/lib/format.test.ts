@@ -40,3 +40,11 @@ test("formatAsOf previous day shows day and month", () => {
 test("formatAsOf of an invalid date is a dash", () => {
   expect(formatAsOf("not a date", "en", now, "UTC")).toBe("—");
 });
+
+test("a date-only value shows its own calendar date in every time zone, never a time", () => {
+  const sameDay = new Date("2026-11-09T12:00:00Z");
+  for (const zone of ["America/New_York", "Europe/Lisbon", "Asia/Tokyo", "UTC"]) {
+    expect(formatAsOf("2026-11-09T00:00:00.000Z", "en", sameDay, zone, true)).toBe("Nov 9");
+  }
+  expect(formatAsOf("2026-11-09T00:00:00.000Z", "pt", sameDay, "Europe/Lisbon", true)).toBe("9 nov");
+});

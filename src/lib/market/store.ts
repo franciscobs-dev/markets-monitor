@@ -9,6 +9,9 @@ export interface QuoteStore {
   putCached(quotes: Quote[], now: Date): Promise<void>;
   getHistory(key: string): Promise<CachedHistory | null>;
   putHistory(key: string, candles: Candle[], now: Date): Promise<void>;
+  /** Time of the last failed attempt to fetch each instrument, where there was one. */
+  getFailures(ids: string[]): Promise<Map<string, Date>>;
+  putFailures(ids: string[], now: Date): Promise<void>;
   /** Units used in the UTC day and in the UTC minute of `now`. */
   getUsage(provider: ProviderId, now: Date): Promise<{ day: number; minute: number }>;
   addUsage(provider: ProviderId, n: number, now: Date): Promise<void>;
@@ -22,6 +25,7 @@ export function createMemoryStore(): QuoteStore {
   const quotes = new Map<string, CachedQuote>();
   const histories = new Map<string, CachedHistory>();
   const usage = new Map<string, { count: number; minute: string; minuteCount: number }>();
+  const failures = new Map<string, Date>();
 
   return {
     async getCached(ids) {
@@ -40,6 +44,17 @@ export function createMemoryStore(): QuoteStore {
     },
     async putHistory(key, candles, now) {
       histories.set(key, { candles, fetchedAt: now });
+    },
+    async getFailures(ids) {
+      const found = new Map<string, Date>();
+      for (const id of ids) {
+        const at = failures.get(id);
+        if (at) found.set(id, at);
+      }
+      return found;
+    },
+    async putFailures(ids, now) {
+      for (const id of ids) failures.set(id, now);
     },
     async getUsage(provider, now) {
       const row = usage.get(`${provider}:${utcDay(now)}`);

@@ -17,6 +17,15 @@ export const PROVIDER_CONFIG: Record<
   fred: { ttlSeconds: 21600, perDay: 200, perMinute: 10, chargedPerSymbol: true },
 };
 
+/** After a failed attempt, an instrument is not requested again for this long. */
+export const FAILURE_COOLDOWN_SECONDS = 5 * 60;
+
+/**
+ * A quote fetched within this time after the close may still be a delayed
+ * pre-close price, so it does not count as the closing value.
+ */
+export const POST_CLOSE_MARGIN_SECONDS = 20 * 60;
+
 /** How long a historical series is kept before it is requested again. */
 export const HISTORY_TTL_SECONDS = 24 * 60 * 60;
 
