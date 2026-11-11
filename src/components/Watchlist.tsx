@@ -17,7 +17,8 @@ export function Watchlist() {
 
   // Restore the list that was open last time.
   useEffect(() => {
-    getSelectedListId().then(setChosen).catch(() => {});
+    // A choice the user has already made wins over the saved one, which may arrive later.
+    getSelectedListId().then((saved) => setChosen((current) => current ?? saved)).catch(() => {});
   }, []);
 
   const listId = lists.data?.some((l) => l.id === chosen) ? chosen : (lists.data?.[0]?.id ?? null);

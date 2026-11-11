@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { instrumentOf, mockFetch, quoteOf, renderWithProviders } from "@/test-utils";
 import { Watchlist } from "./Watchlist";
@@ -15,6 +15,7 @@ const db = vi.hoisted(() => ({
   failAdd: false,
   failRemove: false,
   addItem: (async () => {}) as (listId: string, instrumentId: string, position: number) => Promise<void>,
+  selected: (async () => null) as () => Promise<string | null>,
 }));
 
 vi.mock("@/lib/watchlists", async () => {
@@ -39,7 +40,7 @@ vi.mock("@/lib/watchlists", async () => {
     deleteWatchlist: async (id: string) => {
       db.lists = db.lists.filter((l) => l.id !== id);
     },
-    getSelectedListId: async () => null,
+    getSelectedListId: () => db.selected(),
     setSelectedListId: async () => {},
   };
 });
@@ -49,6 +50,7 @@ beforeEach(() => {
   db.items = { "list-1": [] };
   db.failAdd = false;
   db.failRemove = false;
+  db.selected = async () => null;
   db.addItem = vi.fn(async (listId: string, instrumentId: string) => {
     if (db.failAdd) throw new Error("offline");
     const all = [btc, eth];
@@ -160,4 +162,26 @@ test("renaming a list saves the trimmed name", async () => {
   await user.type(input, "  Ações  ");
   await user.click(screen.getByRole("button", { name: "Guardar Principal" }));
   await waitFor(() => expect(db.lists[0].name).toBe("Ações"));
+});
+
+test("the list saved from last time is opened", async () => {
+  db.lists.push({ id: "list-2", name: "Cripto", position: 1 });
+  db.items["list-2"] = [eth];
+  db.selected = async () => "list-2";
+  renderWithProviders(<Watchlist />);
+  expect(await screen.findByRole("link", { name: "Ethereum" })).toBeInTheDocument();
+  expect(screen.getByRole("combobox", { name: "Lista" })).toHaveValue("list-2");
+});
+
+test("a list chosen by the user is not undone when the saved choice arrives late", async () => {
+  db.lists.push({ id: "list-2", name: "Cripto", position: 1 });
+  let arrive!: (id: string | null) => void;
+  db.selected = () => new Promise((resolve) => { arrive = resolve; });
+  renderWithProviders(<Watchlist />);
+  const select = await screen.findByRole("combobox", { name: "Lista" });
+  await userEvent.selectOptions(select, "list-2");
+  await act(async () => { arrive(null); });
+  expect(select).toHaveValue("list-2");
+  await addViaSearch("Bitcoin");
+  await waitFor(() => expect(db.addItem).toHaveBeenCalledWith("list-2", "btc", 0));
 });

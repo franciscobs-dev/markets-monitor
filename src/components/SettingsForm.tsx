@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useLocale, useT } from "@/i18n";
 import type { Locale } from "@/lib/format";
@@ -34,6 +35,7 @@ export function SettingsForm({ userId }: { userId: string }) {
   const t = useT();
   const { locale, setLocale } = useLocale();
   const { theme, setTheme } = useTheme();
+  const router = useRouter();
   const [failed, setFailed] = useState(false);
 
   /** Applies a preference, saves it, and reverts it if saving fails. */
@@ -44,7 +46,10 @@ export function SettingsForm({ userId }: { userId: string }) {
     if (error) {
       revert();
       setFailed(true);
+      return;
     }
+    // Texts rendered on the server (page titles, header, footer) follow the saved profile.
+    router.refresh();
   }
 
   return (
