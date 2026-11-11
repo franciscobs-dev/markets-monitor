@@ -1,0 +1,673 @@
+[
+ {
+  "id": "sp500",
+  "name": "S&P 500 (via SPY)",
+  "assetClass": "index",
+  "country": "US",
+  "currency": "USD",
+  "exchange": "US",
+  "symbols": {
+   "twelvedata": "SPY"
+  }
+ },
+ {
+  "id": "nasdaq100",
+  "name": "Nasdaq 100 (via QQQ)",
+  "assetClass": "index",
+  "country": "US",
+  "currency": "USD",
+  "exchange": "US",
+  "symbols": {
+   "twelvedata": "QQQ"
+  }
+ },
+ {
+  "id": "msci-de",
+  "name": "MSCI Germany (via EWG)",
+  "assetClass": "index",
+  "country": "DE",
+  "currency": "USD",
+  "exchange": "US",
+  "symbols": {
+   "twelvedata": "EWG"
+  }
+ },
+ {
+  "id": "msci-gb",
+  "name": "MSCI United Kingdom (via EWU)",
+  "assetClass": "index",
+  "country": "GB",
+  "currency": "USD",
+  "exchange": "US",
+  "symbols": {
+   "twelvedata": "EWU"
+  }
+ },
+ {
+  "id": "msci-fr",
+  "name": "MSCI France (via EWQ)",
+  "assetClass": "index",
+  "country": "FR",
+  "currency": "USD",
+  "exchange": "US",
+  "symbols": {
+   "twelvedata": "EWQ"
+  }
+ },
+ {
+  "id": "msci-jp",
+  "name": "MSCI Japan (via EWJ)",
+  "assetClass": "index",
+  "country": "JP",
+  "currency": "USD",
+  "exchange": "US",
+  "symbols": {
+   "twelvedata": "EWJ"
+  }
+ },
+ {
+  "id": "msci-cn",
+  "name": "MSCI China (via MCHI)",
+  "assetClass": "index",
+  "country": "CN",
+  "currency": "USD",
+  "exchange": "US",
+  "symbols": {
+   "twelvedata": "MCHI"
+  }
+ },
+ {
+  "id": "msci-hk",
+  "name": "MSCI Hong Kong (via EWH)",
+  "assetClass": "index",
+  "country": "HK",
+  "currency": "USD",
+  "exchange": "US",
+  "symbols": {
+   "twelvedata": "EWH"
+  }
+ },
+ {
+  "id": "msci-in",
+  "name": "MSCI India (via INDA)",
+  "assetClass": "index",
+  "country": "IN",
+  "currency": "USD",
+  "exchange": "US",
+  "symbols": {
+   "twelvedata": "INDA"
+  }
+ },
+ {
+  "id": "msci-br",
+  "name": "MSCI Brazil (via EWZ)",
+  "assetClass": "index",
+  "country": "BR",
+  "currency": "USD",
+  "exchange": "US",
+  "symbols": {
+   "twelvedata": "EWZ"
+  }
+ },
+ {
+  "id": "msci-ca",
+  "name": "MSCI Canada (via EWC)",
+  "assetClass": "index",
+  "country": "CA",
+  "currency": "USD",
+  "exchange": "US",
+  "symbols": {
+   "twelvedata": "EWC"
+  }
+ },
+ {
+  "id": "msci-au",
+  "name": "MSCI Australia (via EWA)",
+  "assetClass": "index",
+  "country": "AU",
+  "currency": "USD",
+  "exchange": "US",
+  "symbols": {
+   "twelvedata": "EWA"
+  }
+ },
+ {
+  "id": "msci-kr",
+  "name": "MSCI South Korea (via EWY)",
+  "assetClass": "index",
+  "country": "KR",
+  "currency": "USD",
+  "exchange": "US",
+  "symbols": {
+   "twelvedata": "EWY"
+  }
+ },
+ {
+  "id": "msci-tw",
+  "name": "MSCI Taiwan (via EWT)",
+  "assetClass": "index",
+  "country": "TW",
+  "currency": "USD",
+  "exchange": "US",
+  "symbols": {
+   "twelvedata": "EWT"
+  }
+ },
+ {
+  "id": "msci-mx",
+  "name": "MSCI Mexico (via EWW)",
+  "assetClass": "index",
+  "country": "MX",
+  "currency": "USD",
+  "exchange": "US",
+  "symbols": {
+   "twelvedata": "EWW"
+  }
+ },
+ {
+  "id": "msci-es",
+  "name": "MSCI Spain (via EWP)",
+  "assetClass": "index",
+  "country": "ES",
+  "currency": "USD",
+  "exchange": "US",
+  "symbols": {
+   "twelvedata": "EWP"
+  }
+ },
+ {
+  "id": "msci-it",
+  "name": "MSCI Italy (via EWI)",
+  "assetClass": "index",
+  "country": "IT",
+  "currency": "USD",
+  "exchange": "US",
+  "symbols": {
+   "twelvedata": "EWI"
+  }
+ },
+ {
+  "id": "msci-ch",
+  "name": "MSCI Switzerland (via EWL)",
+  "assetClass": "index",
+  "country": "CH",
+  "currency": "USD",
+  "exchange": "US",
+  "symbols": {
+   "twelvedata": "EWL"
+  }
+ },
+ {
+  "id": "msci-nl",
+  "name": "MSCI Netherlands (via EWN)",
+  "assetClass": "index",
+  "country": "NL",
+  "currency": "USD",
+  "exchange": "US",
+  "symbols": {
+   "twelvedata": "EWN"
+  }
+ },
+ {
+  "id": "msci-sg",
+  "name": "MSCI Singapore (via EWS)",
+  "assetClass": "index",
+  "country": "SG",
+  "currency": "USD",
+  "exchange": "US",
+  "symbols": {
+   "twelvedata": "EWS"
+  }
+ },
+ {
+  "id": "msci-za",
+  "name": "MSCI South Africa (via EZA)",
+  "assetClass": "index",
+  "country": "ZA",
+  "currency": "USD",
+  "exchange": "US",
+  "symbols": {
+   "twelvedata": "EZA"
+  }
+ },
+ {
+  "id": "eurusd",
+  "name": "EUR/USD",
+  "assetClass": "forex",
+  "country": null,
+  "currency": "USD",
+  "exchange": null,
+  "symbols": {
+   "frankfurter": "EUR/USD"
+  }
+ },
+ {
+  "id": "usdjpy",
+  "name": "USD/JPY",
+  "assetClass": "forex",
+  "country": null,
+  "currency": "JPY",
+  "exchange": null,
+  "symbols": {
+   "frankfurter": "USD/JPY"
+  }
+ },
+ {
+  "id": "gbpusd",
+  "name": "GBP/USD",
+  "assetClass": "forex",
+  "country": null,
+  "currency": "USD",
+  "exchange": null,
+  "symbols": {
+   "frankfurter": "GBP/USD"
+  }
+ },
+ {
+  "id": "usdchf",
+  "name": "USD/CHF",
+  "assetClass": "forex",
+  "country": null,
+  "currency": "CHF",
+  "exchange": null,
+  "symbols": {
+   "frankfurter": "USD/CHF"
+  }
+ },
+ {
+  "id": "audusd",
+  "name": "AUD/USD",
+  "assetClass": "forex",
+  "country": null,
+  "currency": "USD",
+  "exchange": null,
+  "symbols": {
+   "frankfurter": "AUD/USD"
+  }
+ },
+ {
+  "id": "usdcad",
+  "name": "USD/CAD",
+  "assetClass": "forex",
+  "country": null,
+  "currency": "CAD",
+  "exchange": null,
+  "symbols": {
+   "frankfurter": "USD/CAD"
+  }
+ },
+ {
+  "id": "usdcny",
+  "name": "USD/CNY",
+  "assetClass": "forex",
+  "country": null,
+  "currency": "CNY",
+  "exchange": null,
+  "symbols": {
+   "frankfurter": "USD/CNY"
+  }
+ },
+ {
+  "id": "eurgbp",
+  "name": "EUR/GBP",
+  "assetClass": "forex",
+  "country": null,
+  "currency": "GBP",
+  "exchange": null,
+  "symbols": {
+   "frankfurter": "EUR/GBP"
+  }
+ },
+ {
+  "id": "eurjpy",
+  "name": "EUR/JPY",
+  "assetClass": "forex",
+  "country": null,
+  "currency": "JPY",
+  "exchange": null,
+  "symbols": {
+   "frankfurter": "EUR/JPY"
+  }
+ },
+ {
+  "id": "usdbrl",
+  "name": "USD/BRL",
+  "assetClass": "forex",
+  "country": null,
+  "currency": "BRL",
+  "exchange": null,
+  "symbols": {
+   "frankfurter": "USD/BRL"
+  }
+ },
+ {
+  "id": "usdinr",
+  "name": "USD/INR",
+  "assetClass": "forex",
+  "country": null,
+  "currency": "INR",
+  "exchange": null,
+  "symbols": {
+   "frankfurter": "USD/INR"
+  }
+ },
+ {
+  "id": "usdmxn",
+  "name": "USD/MXN",
+  "assetClass": "forex",
+  "country": null,
+  "currency": "MXN",
+  "exchange": null,
+  "symbols": {
+   "frankfurter": "USD/MXN"
+  }
+ },
+ {
+  "id": "gold",
+  "name": "Gold (XAU/USD)",
+  "assetClass": "commodity",
+  "country": null,
+  "currency": "USD",
+  "exchange": null,
+  "symbols": {
+   "twelvedata": "XAU/USD"
+  }
+ },
+ {
+  "id": "silver",
+  "name": "Silver (via SLV)",
+  "assetClass": "commodity",
+  "country": null,
+  "currency": "USD",
+  "exchange": "US",
+  "symbols": {
+   "twelvedata": "SLV"
+  }
+ },
+ {
+  "id": "wti",
+  "name": "WTI Crude Oil (via USO)",
+  "assetClass": "commodity",
+  "country": null,
+  "currency": "USD",
+  "exchange": "US",
+  "symbols": {
+   "twelvedata": "USO"
+  }
+ },
+ {
+  "id": "brent",
+  "name": "Brent Crude Oil (via BNO)",
+  "assetClass": "commodity",
+  "country": null,
+  "currency": "USD",
+  "exchange": "US",
+  "symbols": {
+   "twelvedata": "BNO"
+  }
+ },
+ {
+  "id": "natgas",
+  "name": "Natural Gas (via UNG)",
+  "assetClass": "commodity",
+  "country": null,
+  "currency": "USD",
+  "exchange": "US",
+  "symbols": {
+   "twelvedata": "UNG"
+  }
+ },
+ {
+  "id": "copper",
+  "name": "Copper (via CPER)",
+  "assetClass": "commodity",
+  "country": null,
+  "currency": "USD",
+  "exchange": "US",
+  "symbols": {
+   "twelvedata": "CPER"
+  }
+ },
+ {
+  "id": "platinum",
+  "name": "Platinum (via PPLT)",
+  "assetClass": "commodity",
+  "country": null,
+  "currency": "USD",
+  "exchange": "US",
+  "symbols": {
+   "twelvedata": "PPLT"
+  }
+ },
+ {
+  "id": "agriculture",
+  "name": "Agriculture (via DBA)",
+  "assetClass": "commodity",
+  "country": null,
+  "currency": "USD",
+  "exchange": "US",
+  "symbols": {
+   "twelvedata": "DBA"
+  }
+ },
+ {
+  "id": "us3m",
+  "name": "US Treasury 3M",
+  "assetClass": "rate",
+  "country": "US",
+  "currency": "USD",
+  "exchange": null,
+  "symbols": {
+   "fred": "DGS3MO"
+  }
+ },
+ {
+  "id": "us2y",
+  "name": "US Treasury 2Y",
+  "assetClass": "rate",
+  "country": "US",
+  "currency": "USD",
+  "exchange": null,
+  "symbols": {
+   "fred": "DGS2"
+  }
+ },
+ {
+  "id": "us5y",
+  "name": "US Treasury 5Y",
+  "assetClass": "rate",
+  "country": "US",
+  "currency": "USD",
+  "exchange": null,
+  "symbols": {
+   "fred": "DGS5"
+  }
+ },
+ {
+  "id": "us10y",
+  "name": "US Treasury 10Y",
+  "assetClass": "rate",
+  "country": "US",
+  "currency": "USD",
+  "exchange": null,
+  "symbols": {
+   "fred": "DGS10"
+  }
+ },
+ {
+  "id": "us30y",
+  "name": "US Treasury 30Y",
+  "assetClass": "rate",
+  "country": "US",
+  "currency": "USD",
+  "exchange": null,
+  "symbols": {
+   "fred": "DGS30"
+  }
+ },
+ {
+  "id": "fedfunds",
+  "name": "Fed Funds Effective Rate",
+  "assetClass": "rate",
+  "country": "US",
+  "currency": "USD",
+  "exchange": null,
+  "symbols": {
+   "fred": "DFF"
+  }
+ },
+ {
+  "id": "sofr",
+  "name": "SOFR",
+  "assetClass": "rate",
+  "country": "US",
+  "currency": "USD",
+  "exchange": null,
+  "symbols": {
+   "fred": "SOFR"
+  }
+ },
+ {
+  "id": "us10y2y",
+  "name": "US 10Y-2Y Spread",
+  "assetClass": "rate",
+  "country": "US",
+  "currency": "USD",
+  "exchange": null,
+  "symbols": {
+   "fred": "T10Y2Y"
+  }
+ },
+ {
+  "id": "btc",
+  "name": "Bitcoin",
+  "assetClass": "crypto",
+  "country": null,
+  "currency": "USD",
+  "exchange": null,
+  "symbols": {
+   "coingecko": "bitcoin"
+  }
+ },
+ {
+  "id": "eth",
+  "name": "Ethereum",
+  "assetClass": "crypto",
+  "country": null,
+  "currency": "USD",
+  "exchange": null,
+  "symbols": {
+   "coingecko": "ethereum"
+  }
+ },
+ {
+  "id": "sol",
+  "name": "Solana",
+  "assetClass": "crypto",
+  "country": null,
+  "currency": "USD",
+  "exchange": null,
+  "symbols": {
+   "coingecko": "solana"
+  }
+ },
+ {
+  "id": "xrp",
+  "name": "XRP",
+  "assetClass": "crypto",
+  "country": null,
+  "currency": "USD",
+  "exchange": null,
+  "symbols": {
+   "coingecko": "ripple"
+  }
+ },
+ {
+  "id": "bnb",
+  "name": "BNB",
+  "assetClass": "crypto",
+  "country": null,
+  "currency": "USD",
+  "exchange": null,
+  "symbols": {
+   "coingecko": "binancecoin"
+  }
+ },
+ {
+  "id": "ada",
+  "name": "Cardano",
+  "assetClass": "crypto",
+  "country": null,
+  "currency": "USD",
+  "exchange": null,
+  "symbols": {
+   "coingecko": "cardano"
+  }
+ },
+ {
+  "id": "doge",
+  "name": "Dogecoin",
+  "assetClass": "crypto",
+  "country": null,
+  "currency": "USD",
+  "exchange": null,
+  "symbols": {
+   "coingecko": "dogecoin"
+  }
+ },
+ {
+  "id": "trx",
+  "name": "TRON",
+  "assetClass": "crypto",
+  "country": null,
+  "currency": "USD",
+  "exchange": null,
+  "symbols": {
+   "coingecko": "tron"
+  }
+ },
+ {
+  "id": "link",
+  "name": "Chainlink",
+  "assetClass": "crypto",
+  "country": null,
+  "currency": "USD",
+  "exchange": null,
+  "symbols": {
+   "coingecko": "chainlink"
+  }
+ },
+ {
+  "id": "avax",
+  "name": "Avalanche",
+  "assetClass": "crypto",
+  "country": null,
+  "currency": "USD",
+  "exchange": null,
+  "symbols": {
+   "coingecko": "avalanche-2"
+  }
+ },
+ {
+  "id": "dot",
+  "name": "Polkadot",
+  "assetClass": "crypto",
+  "country": null,
+  "currency": "USD",
+  "exchange": null,
+  "symbols": {
+   "coingecko": "polkadot"
+  }
+ },
+ {
+  "id": "ltc",
+  "name": "Litecoin",
+  "assetClass": "crypto",
+  "country": null,
+  "currency": "USD",
+  "exchange": null,
+  "symbols": {
+   "coingecko": "litecoin"
+  }
+ }
+]

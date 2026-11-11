@@ -1,0 +1,105 @@
+{
+ "EWG": {
+  "symbol": "EWG",
+  "name": "iShares MSCI Germany ETF",
+  "exchange": "NYSE",
+  "mic_code": "ARCX",
+  "currency": "USD",
+  "datetime": "2026-11-10",
+  "timestamp": 1794321000,
+  "last_quote_at": 1794344340,
+  "open": "42.95000",
+  "high": "43.025002",
+  "low": "42.57010",
+  "close": "42.95000",
+  "volume": "747576",
+  "previous_close": "42.99000",
+  "change": "-0.040000916",
+  "percent_change": "-0.093047020",
+  "average_volume": "816588",
+  "is_market_open": false,
+  "fifty_two_week": {
+   "low": "37.98000",
+   "high": "44.85000",
+   "low_change": "4.97000",
+   "high_change": "-1.90000",
+   "low_change_percent": "13.085838",
+   "high_change_percent": "-4.23634",
+   "range": "37.980000 - 44.849998"
+  }
+ },
+ "EWU": {
+  "symbol": "EWU",
+  "name": "iShares MSCI United Kingdom ETF",
+  "exchange": "NYSE",
+  "mic_code": "ARCX",
+  "currency": "USD",
+  "datetime": "2026-11-10",
+  "timestamp": 1794321000,
+  "last_quote_at": 1794344340,
+  "open": "48.080002",
+  "high": "48.080002",
+  "low": "47.59000",
+  "close": "47.96000",
+  "volume": "593356",
+  "previous_close": "48.32000",
+  "change": "-0.36000061",
+  "percent_change": "-0.74503438",
+  "average_volume": "1307136",
+  "is_market_open": false,
+  "fifty_two_week": {
+   "low": "41.33000",
+   "high": "49.39000",
+   "low_change": "6.63000",
+   "high_change": "-1.43000",
+   "low_change_percent": "16.041609",
+   "high_change_percent": "-2.89532",
+   "range": "41.330002 - 49.389999"
+  }
+ },
+ "XAU/USD": {
+  "symbol": "XAU/USD",
+  "name": "Gold Spot / US Dollar",
+  "exchange": "Forex",
+  "datetime": "2026-11-11",
+  "timestamp": 1794340800,
+  "last_quote_at": 1794355080,
+  "open": "4030.24901",
+  "high": "4037.95679",
+  "low": "4025.92697",
+  "close": "4035.93034",
+  "previous_close": "4030.42411",
+  "change": "5.50623",
+  "percent_change": "0.13661664",
+  "is_market_open": true,
+  "fifty_two_week": {
+   "low": "3866.02108",
+   "high": "5595.45996",
+   "low_change": "169.90926",
+   "high_change": "-1559.52962",
+   "low_change_percent": "4.39494",
+   "high_change_percent": "-27.87134",
+   "range": "3866.021080 - 5595.459961"
+  }
+ },
+ "SPX": {
+  "code": 403,
+  "message": "**symbol** SPX is not available with your plan. You may select the appropriate plan at https://twelvedata.com/pricing",
+  "status": "error",
+  "meta": {
+   "symbol": "SPX,GDAXI,XAU/USD,WTI/USD,XBR/USD,NG/USD,XAG/USD,HG/USD",
+   "interval": "",
+   "exchange": ""
+  }
+ },
+ "NG/USD": {
+  "code": 404,
+  "message": "The symbol unavailable",
+  "status": "error",
+  "meta": {
+   "symbol": "SPX,GDAXI,XAU/USD,WTI/USD,XBR/USD,NG/USD,XAG/USD,HG/USD",
+   "interval": "",
+   "exchange": ""
+  }
+ }
+}

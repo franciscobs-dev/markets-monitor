@@ -1,0 +1,8 @@
+.superpowers/
+node_modules/
+.next/
+.env*
+!.env.example
+*.zip
+test-results/
+playwright-report/

@@ -1,0 +1,62 @@
+{
+ "bitcoin": {
+  "usd": 73729,
+  "usd_24h_change": -2.025420729232196,
+  "last_updated_at": 1794355262
+ },
+ "ethereum": {
+  "usd": 2051.09,
+  "usd_24h_change": -3.7949158756383836,
+  "last_updated_at": 1794355262
+ },
+ "solana": {
+  "usd": 83.28,
+  "usd_24h_change": -3.8719017900864134,
+  "last_updated_at": 1794355262
+ },
+ "ripple": {
+  "usd": 1.056,
+  "usd_24h_change": -3.871017013549636,
+  "last_updated_at": 1794355262
+ },
+ "binancecoin": {
+  "usd": 679.93,
+  "usd_24h_change": -1.561112268968376,
+  "last_updated_at": 1794355275
+ },
+ "cardano": {
+  "usd": 0.173801,
+  "usd_24h_change": -1.9408729052538456,
+  "last_updated_at": 1794355270
+ },
+ "dogecoin": {
+  "usd": 0.068002,
+  "usd_24h_change": -2.8181110965103686,
+  "last_updated_at": 1794355275
+ },
+ "tron": {
+  "usd": 0.317487,
+  "usd_24h_change": 0.024756544420698922,
+  "last_updated_at": 1794355262
+ },
+ "chainlink": {
+  "usd": 10.29,
+  "usd_24h_change": -3.453579491713548,
+  "last_updated_at": 1794355275
+ },
+ "avalanche-2": {
+  "usd": 8.37,
+  "usd_24h_change": -3.2375433575135877,
+  "last_updated_at": 1794355262
+ },
+ "polkadot": {
+  "usd": 0.842706,
+  "usd_24h_change": -1.5458451665405648,
+  "last_updated_at": 1794355262
+ },
+ "litecoin": {
+  "usd": 50.7,
+  "usd_24h_change": -1.2689014425525402,
+  "last_updated_at": 1794355275
+ }
+}
