@@ -1,9 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  allowedDevOrigins: ["127.0.0.1"],
+  // Every page sits behind a login and shows live data, so nothing is prerendered:
+  // Cache Components is left off.
   turbopack: {
     rules: {
       "*.css": {

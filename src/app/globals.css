@@ -1,26 +1,117 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Light theme. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg: #f3f5f8;
+  --panel: #ffffff;
+  --panel-2: #f7f8fa;
+  --line: #dde2ea;
+  --text: #141a24;
+  --muted: #566072;
+  --accent: #1d5fd0;
+  --accent-text: #ffffff;
+  --up: #0b7a40;
+  --down: #c22a2a;
+  --warn: #8a5a00;
+  --focus: #1d5fd0;
+
+  /* Diverging scale for the map, strongest fall to strongest rise. */
+  --map-d3: #b3261e;
+  --map-d2: #dc6a5f;
+  --map-d1: #f0b3ab;
+  --map-0: #c9ced8;
+  --map-u1: #a9dcbd;
+  --map-u2: #4fb37c;
+  --map-u3: #0b7a40;
+  --map-none: #e6e9ef;
+  --map-stroke: #ffffff;
+}
+
+/* Dark theme (default). */
+.dark {
+  --bg: #0a0d12;
+  --panel: #10141b;
+  --panel-2: #151a23;
+  --line: #222a37;
+  --text: #e7eaf0;
+  --muted: #8d97a8;
+  --accent: #5aa2ff;
+  --accent-text: #06101f;
+  --up: #34c57a;
+  --down: #ff6f6f;
+  --warn: #f2b13c;
+  --focus: #8fc0ff;
+
+  --map-d3: #d9453c;
+  --map-d2: #a0453f;
+  --map-d1: #5e3a3a;
+  --map-0: #3a4352;
+  --map-u1: #2f5a45;
+  --map-u2: #2f8a5c;
+  --map-u3: #34c57a;
+  --map-none: #1a202b;
+  --map-stroke: #0a0d12;
+  color-scheme: dark;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-panel-2: var(--panel-2);
+  --color-line: var(--line);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-text: var(--accent-text);
+  --color-up: var(--up);
+  --color-down: var(--down);
+  --color-warn: var(--warn);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--bg);
+  color: var(--text);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+/* Figures line up in columns. */
+.num {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.sr-only-table {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@keyframes ticker-scroll {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

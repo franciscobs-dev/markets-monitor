@@ -1,0 +1,41 @@
+import { formatAsOf, formatChange, formatPct, formatPrice } from "./format";
+
+const now = new Date("2026-11-10T18:00:00Z");
+
+test("formatPct(0.45,'pt') === '+0,45%'", () => expect(formatPct(0.45, "pt")).toBe("+0,45%"));
+test("formatPct(-0.45,'en') === '−0.45%'", () => expect(formatPct(-0.45, "en")).toBe("−0.45%"));
+test("formatPct(0,'pt') === '0,00%'", () => expect(formatPct(0, "pt")).toBe("0,00%"));
+test("a value that rounds to zero has no sign", () => expect(formatPct(-0.001, "en")).toBe("0.00%"));
+
+test("formatChange always carries a sign, except for zero", () => {
+  expect(formatChange(1.234, "pt")).toBe("+1,23");
+  expect(formatChange(-1.234, "en")).toBe("−1.23");
+  expect(formatChange(0, "en")).toBe("0.00");
+});
+
+test("formatChange keeps four decimals for small moves", () => {
+  expect(formatChange(0.0021, "en")).toBe("+0.0021");
+});
+
+test("formatPrice uses two decimals from 10 up and four below", () => {
+  expect(formatPrice(749.91998, "en")).toBe("749.92");
+  expect(formatPrice(1.1214, "pt")).toBe("1,1214");
+  expect(formatPrice(73729, "en")).toBe("73,729.00");
+});
+
+test("formatPrice shows rates as a percentage", () => {
+  expect(formatPrice(4.88, "pt", "rate")).toBe("4,88%");
+});
+
+test("formatAsOf same day shows HH:mm", () => {
+  expect(formatAsOf("2026-11-10T15:04:00Z", "pt", now, "UTC")).toBe("15:04");
+});
+
+test("formatAsOf previous day shows day and month", () => {
+  expect(formatAsOf("2026-11-09T00:00:00Z", "pt", now, "UTC")).toBe("9 nov");
+  expect(formatAsOf("2026-11-09T00:00:00Z", "en", now, "UTC")).toBe("Nov 9");
+});
+
+test("formatAsOf of an invalid date is a dash", () => {
+  expect(formatAsOf("not a date", "en", now, "UTC")).toBe("—");
+});
