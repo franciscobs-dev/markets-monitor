@@ -147,6 +147,7 @@ export const pt = {
   "map.layer.conflicts": "Guerras e conflitos",
   "map.layer.fighting": "Combates ao vivo (GDELT)",
   "map.layer.cables": "Cabos submarinos",
+  "map.sources": "Fontes",
   "map.cable": "Cabo submarino de dados",
   "map.cableAbout": "Os cabos submarinos levam quase todo o tráfego de internet e de dados financeiros entre continentes. Um corte pode isolar um país ou atrasar mercados.",
   "map.cableOpen": "Ver rota, pontos de amarração e proprietários",

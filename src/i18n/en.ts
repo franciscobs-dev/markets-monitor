@@ -148,6 +148,7 @@ export const en: Record<MessageKey, string> = {
   "map.layer.conflicts": "Wars and conflicts",
   "map.layer.fighting": "Live fighting (GDELT)",
   "map.layer.cables": "Submarine cables",
+  "map.sources": "Sources",
   "map.cable": "Submarine data cable",
   "map.cableAbout": "Submarine cables carry almost all internet and financial data traffic between continents. A cut can isolate a country or slow markets.",
   "map.cableOpen": "See route, landing points and owners",

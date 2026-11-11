@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { HeaderSearch } from "@/components/HeaderSearch";
 import { MarketStatus } from "@/components/MarketStatus";
-import { SectionNav } from "@/components/SectionNav";
+import { SectionNav, SiteFooter } from "@/components/SectionNav";
 import { TickerBar } from "@/components/TickerBar";
 import { UserMenu } from "@/components/UserMenu";
 import { translate } from "@/i18n/messages";
@@ -26,8 +26,8 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         <TickerBar />
       </div>
       <MarketStatus />
-      <div className="min-w-0 flex-1">{children}</div>
-      <footer className="border-t border-line px-3 py-2 text-xs text-muted">{translate(locale, "footer.sources")}</footer>
+      <div className="flex min-w-0 flex-1 flex-col">{children}</div>
+      <SiteFooter text={translate(locale, "footer.sources")} />
     </div>
   );
 }

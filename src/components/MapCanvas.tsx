@@ -2,11 +2,11 @@
 
 import {
   Map as MapLibreMap, NavigationControl, setWorkerUrl,
-  type ExpressionSpecification, type GeoJSONSource, type MapMouseEvent,
+  type ExpressionSpecification, type GeoJSONSource, type MapGeoJSONFeature, type PointLike,
 } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { FeatureCollection } from "geojson";
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import type { Locale } from "@/lib/format";
 import { colorForChange, type CountryChange, type MapColor } from "@/lib/map/colors";
 import { CHOKEPOINTS, CONFLICTS, WAR_ZONES } from "@/lib/geo/static";
@@ -17,6 +17,7 @@ setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
 
 const SOURCE = "countries";
 const FILL = "countries-fill";
+const HOVER = "countries-hover";
 const SELECTED = "countries-selected";
 const CONFLICT_FILL = "conflicts-fill";
 const CONFLICT_LINE = "conflicts-line";
@@ -27,15 +28,16 @@ const EVENTS = "events";
 const QUAKES = "quakes";
 const NATURAL = "natural";
 const FIGHTING = "fighting";
-/** Point layers answer the pointer before the countries under them, top first. */
-const POINT_LAYERS = [WARS, FIGHTING, QUAKES, NATURAL, CHOKE];
 const CABLES = "cables";
 const GRID = "graticule";
+/** Point layers answer the pointer before the countries under them, top first. */
+const POINT_LAYERS = [WARS, FIGHTING, QUAKES, NATURAL, CHOKE];
 const EMPTY: FeatureCollection = { type: "FeatureCollection", features: [] };
-const HOVER = "countries-hover";
 /** The inhabited world, west-south to east-north. */
 const WORLD: [[number, number], [number, number]] = [[-168, -56], [180, 75]];
 const GLOBE_CENTER: [number, number] = [15, 22];
+/** Degrees the globe turns per second while idle. */
+const SPIN_DEG_PER_S = 1.5;
 
 /**
  * The zoom at which the globe's diameter is `fill` of the panel's shorter
@@ -51,10 +53,10 @@ function graticule(): FeatureCollection {
   const line = (coords: [number, number][]) => ({ type: "Feature" as const, properties: {}, geometry: { type: "LineString" as const, coordinates: coords } });
   const features = [];
   for (let lon = -180; lon < 180; lon += 30) {
-    features.push(line(Array.from({ length: 81 }, (_, i) => [lon, -80 + i * 2] as [number, number])));
+    features.push(line(Array.from({ length: 41 }, (_, i) => [lon, -80 + i * 4] as [number, number])));
   }
   for (let lat = -60; lat <= 60; lat += 20) {
-    features.push(line(Array.from({ length: 181 }, (_, i) => [-180 + i * 2, lat] as [number, number])));
+    features.push(line(Array.from({ length: 91 }, (_, i) => [-180 + i * 4, lat] as [number, number])));
   }
   return { type: "FeatureCollection", features };
 }
@@ -67,9 +69,13 @@ function countryCenter(map: MapLibreMap, iso: string): [number, number] | null {
     const polygons = f.geometry.type === "Polygon" ? [f.geometry.coordinates] : f.geometry.type === "MultiPolygon" ? f.geometry.coordinates : [];
     for (const poly of polygons) {
       const ring = poly[0] as [number, number][];
-      const lons = ring.map((p) => p[0]);
-      const lats = ring.map((p) => p[1]);
-      const [w, e, s, n] = [Math.min(...lons), Math.max(...lons), Math.min(...lats), Math.max(...lats)];
+      let [w, e, s, n] = [180, -180, 90, -90];
+      for (const [lon, lat] of ring) {
+        if (lon < w) w = lon;
+        if (lon > e) e = lon;
+        if (lat < s) s = lat;
+        if (lat > n) n = lat;
+      }
       const area = (e - w) * (n - s);
       if (!best || area > best.area) best = { area, center: [(w + e) / 2, (s + n) / 2] };
     }
@@ -97,6 +103,11 @@ export type Selection =
 type CssColor = MapColor | "--map-stroke" | "--bg" | "--map-conflict" | "--map-choke" | "--map-quake" | "--map-natural" | "--accent"
   | "--map-fighting" | "--map-ocean" | "--map-space" | "--map-grid" | "--map-glow" | "--text";
 
+/** Resolves the scale's CSS variables to the colours of the current theme. */
+function readColor(name: CssColor): string {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#888888";
+}
+
 /** Space around the globe and its glowing rim, in the theme's colours. */
 const sky = () => ({
   "sky-color": readColor("--map-space"),
@@ -107,11 +118,6 @@ const sky = () => ({
   "fog-ground-blend": 0,
   "atmosphere-blend": ["interpolate", ["linear"], ["zoom"], 0, 1, 3, 0.8, 5, 0.2, 6, 0] as unknown as number,
 });
-
-/** Resolves the scale's CSS variables to the colours of the current theme. */
-function readColor(name: CssColor): string {
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#888888";
-}
 
 function fillExpression(changes: Record<string, CountryChange>, show: boolean): ExpressionSpecification | string {
   const pairs = show ? Object.entries(changes).flatMap(([iso, change]) => [iso, readColor(colorForChange(change.changePct))]) : [];
@@ -125,6 +131,8 @@ const CONFLICT_OPACITY = [
   0,
 ] as unknown as ExpressionSpecification;
 const CONFLICT_FILTER = ["in", ["get", "iso"], ["literal", [...new Set(CONFLICTS.map((c) => c.iso))]]] as unknown as ExpressionSpecification;
+/** Hover and selection are feature-state, so changing them never re-tiles the countries. */
+const STATE = (key: "hover" | "selected") => ["boolean", ["feature-state", key], false] as unknown as ExpressionSpecification;
 
 const points = (features: { id: string; lon: number; lat: number; props: Record<string, unknown> }[]): FeatureCollection => ({
   type: "FeatureCollection",
@@ -136,7 +144,11 @@ const warData = () => points(WAR_ZONES.map((w) => ({ id: w.id, lon: w.lon, lat: 
 const eventData = (events: GeoEvent[]) =>
   points(events.map((e) => ({ id: e.id, lon: e.lon, lat: e.lat, props: { layer: e.layer, magnitude: e.magnitude ?? 0, fatalities: e.fatalities ?? 0 } })));
 
-const prefersReducedMotion = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+const reducedMotion = typeof window !== "undefined" ? window.matchMedia?.("(prefers-reduced-motion: reduce)") : undefined;
+const prefersReducedMotion = () => reducedMotion?.matches ?? false;
+
+/** Small geometry is plenty at this map's zoom range: these make tiling far cheaper. */
+const LIGHT = { maxzoom: 6, tolerance: 0.6, buffer: 32 } as const;
 
 /**
  * The map itself: country outlines from a local GeoJSON file over a plain
@@ -144,7 +156,7 @@ const prefersReducedMotion = () => typeof window !== "undefined" && window.match
  * optional overlays. No external tiles are requested. `themeKey` changes when
  * the theme does, so colours are read again.
  */
-export default function MapCanvas({ changes, themeKey, locale, layers, events, cables, projection, selectedIso, focus, paused, onHover, onSelect }: {
+function MapCanvas({ changes, themeKey, locale, layers, events, cables, projection, selectedIso, focus, paused, onHover, onSelect }: {
   changes: Record<string, CountryChange>;
   themeKey: string;
   locale: Locale;
@@ -178,19 +190,23 @@ export default function MapCanvas({ changes, themeKey, locale, layers, events, c
   }, [onHover, onSelect]);
 
   useEffect(() => {
-    if (!container.current) return;
+    const el = container.current;
+    if (!el) return;
     const globe = projectionRef.current === "globe";
     const map = new MapLibreMap({
-      container: container.current,
+      container: el,
       style: {
         version: 8,
         projection: { type: projectionRef.current },
         sources: {},
         layers: [{ id: "background", type: "background", paint: { "background-color": readColor("--map-ocean") } }],
       },
-      ...(globe ? { center: GLOBE_CENTER, zoom: globeZoom(container.current) } : { bounds: WORLD, fitBoundsOptions: { padding: 8 } }),
+      ...(globe ? { center: GLOBE_CENTER, zoom: globeZoom(el) } : { bounds: WORLD, fitBoundsOptions: { padding: 8 } }),
       minZoom: 0,
       maxZoom: 6,
+      // High-density screens draw four times the pixels for little visible gain on a vector world map.
+      pixelRatio: Math.min(window.devicePixelRatio || 1, 1.5),
+      fadeDuration: 0,
       pitchWithRotate: false,
       attributionControl: false,
       renderWorldCopies: false,
@@ -201,32 +217,32 @@ export default function MapCanvas({ changes, themeKey, locale, layers, events, c
 
     map.on("load", () => {
       map.setSky(sky());
-      map.addSource(GRID, { type: "geojson", data: graticule() });
+      map.addSource(GRID, { type: "geojson", data: graticule(), maxzoom: 4, tolerance: 1 });
       map.addLayer({ id: GRID, type: "line", source: GRID, paint: { "line-color": readColor("--map-grid"), "line-width": 0.6, "line-opacity": 0.7 } });
-      map.addSource(SOURCE, { type: "geojson", data: "/geo/countries.geojson" });
+      map.addSource(SOURCE, { type: "geojson", data: "/geo/countries.geojson", promoteId: "iso", ...LIGHT });
       map.addLayer({ id: FILL, type: "fill", source: SOURCE, paint: { "fill-color": readColor("--map-none") } });
-      map.addLayer({ id: HOVER, type: "fill", source: SOURCE, filter: ["==", ["get", "iso"], ""],
-        paint: { "fill-color": readColor("--text"), "fill-opacity": 0.14 } });
+      map.addLayer({ id: HOVER, type: "fill", source: SOURCE,
+        paint: { "fill-color": readColor("--text"), "fill-opacity": ["case", STATE("hover"), 0.14, 0] } });
       map.addLayer({ id: CONFLICT_FILL, type: "fill", source: SOURCE, filter: CONFLICT_FILTER,
         paint: { "fill-color": readColor("--map-conflict"), "fill-opacity": CONFLICT_OPACITY } });
       map.addLayer({ id: "countries-line", type: "line", source: SOURCE, paint: { "line-color": readColor("--map-stroke"), "line-width": 0.6 } });
       map.addLayer({ id: CONFLICT_LINE, type: "line", source: SOURCE, filter: CONFLICT_FILTER,
         paint: { "line-color": readColor("--map-conflict"), "line-width": 1.2 } });
-      map.addLayer({ id: SELECTED, type: "line", source: SOURCE, filter: ["==", ["get", "iso"], ""],
-        paint: { "line-color": readColor("--accent"), "line-width": 2.2 } });
+      map.addLayer({ id: SELECTED, type: "line", source: SOURCE,
+        paint: { "line-color": readColor("--accent"), "line-width": 2.2, "line-opacity": ["case", STATE("selected"), 1, 0] } });
 
-      map.addSource(CABLES, { type: "geojson", data: EMPTY });
+      map.addSource(CABLES, { type: "geojson", data: EMPTY, maxzoom: 6, tolerance: 1, buffer: 16 });
       map.addLayer({ id: CABLES, type: "line", source: CABLES, layout: { "line-cap": "round", "line-join": "round" }, paint: {
         "line-color": ["get", "color"], "line-opacity": 0.75,
         "line-width": ["interpolate", ["linear"], ["zoom"], 0, 0.7, 3, 1.3, 6, 2.2],
       } });
 
-      map.addSource(CHOKE, { type: "geojson", data: chokepointData("pt") });
+      map.addSource(CHOKE, { type: "geojson", data: chokepointData("pt"), maxzoom: 6 });
       map.addLayer({ id: CHOKE, type: "circle", source: CHOKE, paint: {
         "circle-radius": 5, "circle-color": readColor("--bg"), "circle-stroke-color": readColor("--map-choke"), "circle-stroke-width": 2.5,
       } });
 
-      map.addSource(EVENTS, { type: "geojson", data: eventData([]) });
+      map.addSource(EVENTS, { type: "geojson", data: eventData([]), maxzoom: 6 });
       map.addLayer({ id: NATURAL, type: "circle", source: EVENTS, filter: ["==", ["get", "layer"], "natural"], paint: {
         "circle-radius": 5, "circle-color": readColor("--map-natural"), "circle-opacity": 0.85,
         "circle-stroke-color": readColor("--bg"), "circle-stroke-width": 1,
@@ -242,9 +258,10 @@ export default function MapCanvas({ changes, themeKey, locale, layers, events, c
         "circle-stroke-color": readColor("--bg"), "circle-stroke-width": 1,
       } });
 
-      map.addSource(WARS, { type: "geojson", data: warData() });
+      map.addSource(WARS, { type: "geojson", data: warData(), maxzoom: 6 });
       map.addLayer({ id: WARS_HALO, type: "circle", source: WARS, paint: {
         "circle-radius": ["case", ["==", ["get", "war"], 1], 18, 13], "circle-color": readColor("--map-conflict"), "circle-opacity": 0.22,
+        "circle-stroke-color": readColor("--map-conflict"), "circle-stroke-width": 1, "circle-stroke-opacity": 0.45,
       } });
       map.addLayer({ id: WARS, type: "circle", source: WARS, paint: {
         "circle-radius": ["case", ["==", ["get", "war"], 1], 7, 5], "circle-color": readColor("--map-conflict"),
@@ -253,74 +270,92 @@ export default function MapCanvas({ changes, themeKey, locale, layers, events, c
       setReady(true);
     });
 
-    const visiblePointLayers = () => POINT_LAYERS.filter((id) => map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none");
-    const pointAt = (event: MapMouseEvent) => {
-      const layers = visiblePointLayers();
-      if (!layers.length) return undefined;
-      const found = map.queryRenderedFeatures(event.point, { layers });
+    const visible = (id: string) => map.getLayer(id) && map.getLayoutProperty(id, "visibility") !== "none";
+    const pointAt = (p: PointLike) => {
+      const ids = POINT_LAYERS.filter(visible);
+      if (!ids.length) return undefined;
+      const found = map.queryRenderedFeatures(p, { layers: ids });
       return found.sort((a, b) => POINT_LAYERS.indexOf(a.layer.id) - POINT_LAYERS.indexOf(b.layer.id))[0];
     };
-    const countryAt = (event: MapMouseEvent) => (map.getLayer(FILL) ? map.queryRenderedFeatures(event.point, { layers: [FILL] })[0] : undefined);
     /** Cables are thin: anything within a few pixels of the pointer counts. */
-    const cableAt = (event: MapMouseEvent) => {
-      if (!map.getLayer(CABLES) || map.getLayoutProperty(CABLES, "visibility") === "none") return undefined;
-      const { x, y } = event.point;
-      return map.queryRenderedFeatures([[x - 4, y - 4], [x + 4, y + 4]], { layers: [CABLES] })[0];
-    };
-    let hoveredIso = "";
-    const highlight = (iso: string) => {
-      if (iso === hoveredIso || !map.getLayer(HOVER)) return;
-      hoveredIso = iso;
-      map.setFilter(HOVER, ["==", ["get", "iso"], iso]);
+    const cableAt = ([x, y]: [number, number]) =>
+      visible(CABLES) ? map.queryRenderedFeatures([[x - 4, y - 4], [x + 4, y + 4]], { layers: [CABLES] })[0] : undefined;
+    const countryAt = (p: PointLike) => (map.getLayer(FILL) ? map.queryRenderedFeatures(p, { layers: [FILL] })[0] : undefined);
+
+    type Picked =
+      | { kind: "point"; feature: MapGeoJSONFeature }
+      | { kind: "cable"; feature: MapGeoJSONFeature }
+      | { kind: "country"; feature: MapGeoJSONFeature; iso: string }
+      | null;
+    const pick = (x: number, y: number): Picked => {
+      const point = pointAt([x, y]);
+      if (point) return { kind: "point", feature: point };
+      const cable = cableAt([x, y]);
+      if (cable) return { kind: "cable", feature: cable };
+      const country = countryAt([x, y]);
+      return country ? { kind: "country", feature: country, iso: typeof country.properties?.iso === "string" ? country.properties.iso : "" } : null;
     };
 
+    let hoveredIso = "";
+    const highlight = (iso: string) => {
+      if (iso === hoveredIso) return;
+      if (hoveredIso) map.setFeatureState({ source: SOURCE, id: hoveredIso }, { hover: false });
+      if (iso) map.setFeatureState({ source: SOURCE, id: iso }, { hover: true });
+      hoveredIso = iso;
+    };
+
+    // The pointer is read once per frame, however many mousemove events arrive.
+    let pending: { x: number; y: number } | null = null;
+    let pointerFrame = 0;
+    let lastKey = "";
+    const readPointer = () => {
+      pointerFrame = 0;
+      if (!pending || !map.getLayer(FILL)) return;
+      const { x, y } = pending;
+      pending = null;
+      const picked = pick(x, y);
+      let hover: Hover | null = null;
+      if (picked?.kind === "point") {
+        const id = String(picked.feature.properties?.id ?? "");
+        const layer = picked.feature.layer.id;
+        hover = layer === CHOKE ? { kind: "chokepoint", id, x, y } : layer === WARS ? { kind: "war", id, x, y } : { kind: "event", id, x, y };
+      } else if (picked?.kind === "cable") {
+        hover = { kind: "cable", id: String(picked.feature.properties?.id ?? ""), name: String(picked.feature.properties?.name ?? ""), x, y };
+      } else if (picked?.kind === "country") {
+        hover = { kind: "country", iso: picked.iso || null, fallbackName: String(picked.feature.properties?.name ?? ""), x, y };
+      }
+      highlight(picked?.kind === "country" ? picked.iso : "");
+      map.getCanvas().style.cursor = picked && (picked.kind !== "country" || picked.iso) ? "pointer" : "";
+      const key = hover ? `${hover.kind}:${"id" in hover ? hover.id : hover.iso}` : "";
+      // The tooltip follows the pointer, but the parent only hears about it when something visible changes.
+      if (key !== lastKey || hover) hoverRef.current(hover);
+      lastKey = key;
+    };
     map.on("mousemove", (event) => {
-      const { x, y } = event.point;
-      const point = pointAt(event);
-      if (point) {
-        map.getCanvas().style.cursor = "pointer";
-        highlight("");
-        const id = String(point.properties?.id ?? "");
-        const kind = point.layer.id === CHOKE ? "chokepoint" : point.layer.id === WARS ? "war" : "event";
-        hoverRef.current({ kind, id, x, y });
-        return;
-      }
-      const cable = cableAt(event);
-      if (cable) {
-        map.getCanvas().style.cursor = "pointer";
-        highlight("");
-        hoverRef.current({ kind: "cable", id: String(cable.properties?.id ?? ""), name: String(cable.properties?.name ?? ""), x, y });
-        return;
-      }
-      const country = countryAt(event);
-      const iso = typeof country?.properties?.iso === "string" ? country.properties.iso : "";
-      map.getCanvas().style.cursor = iso ? "pointer" : "";
-      highlight(iso);
-      if (!country) return hoverRef.current(null);
-      hoverRef.current({ kind: "country", iso: iso || null, fallbackName: String(country.properties?.name ?? ""), x, y });
+      pending = { x: event.point.x, y: event.point.y };
+      if (!pointerFrame) pointerFrame = requestAnimationFrame(readPointer);
     });
     map.on("mouseout", () => {
+      pending = null;
       highlight("");
+      lastKey = "";
       hoverRef.current(null);
     });
     map.on("click", (event) => {
-      const point = pointAt(event);
-      if (point && point.layer.id !== CHOKE) {
-        const id = String(point.properties?.id ?? "");
-        selectRef.current(point.layer.id === WARS ? { kind: "war", id } : { kind: "event", id });
-        return;
-      }
-      const cable = cableAt(event);
-      if (cable) {
+      const picked = pick(event.point.x, event.point.y);
+      if (!picked) return;
+      if (picked.kind === "point") {
+        if (picked.feature.layer.id === CHOKE) return;
+        const id = String(picked.feature.properties?.id ?? "");
+        selectRef.current(picked.feature.layer.id === WARS ? { kind: "war", id } : { kind: "event", id });
+      } else if (picked.kind === "cable") {
         selectRef.current({
-          kind: "cable", id: String(cable.properties?.id ?? ""), name: String(cable.properties?.name ?? ""),
+          kind: "cable", id: String(picked.feature.properties?.id ?? ""), name: String(picked.feature.properties?.name ?? ""),
           lon: event.lngLat.lng, lat: event.lngLat.lat,
         });
-        return;
+      } else if (picked.iso) {
+        selectRef.current({ kind: "country", iso: picked.iso, fallbackName: String(picked.feature.properties?.name ?? "") });
       }
-      const country = countryAt(event);
-      const iso = country?.properties?.iso;
-      if (typeof iso === "string" && iso) selectRef.current({ kind: "country", iso, fallbackName: String(country?.properties?.name ?? "") });
     });
 
     const stop = () => (movedRef.current = true);
@@ -328,44 +363,47 @@ export default function MapCanvas({ changes, themeKey, locale, layers, events, c
     map.on("zoomstart", (event) => { if (event.originalEvent) stop(); });
     map.on("mousedown", stop);
     map.on("touchstart", stop);
-    // While the pointer is over the globe it holds still, so what is under it can be clicked.
+
+    // While the pointer is over the globe, or the globe is off screen, it holds still.
     let pointerInside = false;
+    let onScreen = true;
     const canvas = map.getCanvasContainer();
     const enter = () => (pointerInside = true);
     const leave = () => (pointerInside = false);
     canvas.addEventListener("pointerenter", enter);
     canvas.addEventListener("pointerleave", leave);
+    const seen = new IntersectionObserver(([entry]) => (onScreen = entry.isIntersecting));
+    seen.observe(el);
 
-    // The globe turns slowly until the user takes hold of it, and the war halos pulse.
+    // The globe turns slowly until the user takes hold of it: about 30 frames a second is smooth enough.
     let frame = 0;
-    let tick = 0;
+    let last = 0;
     const spin = (time: number) => {
-      const still = prefersReducedMotion() || document.hidden;
-      if (!still && !movedRef.current && !pointerInside && !pausedRef.current && projectionRef.current === "globe" && !map.isMoving()) {
-        const center = map.getCenter();
-        map.setCenter([center.lng + 0.03, center.lat]);
-      }
-      if (!still && map.getLayer(WARS_HALO) && tick++ % 2 === 0) {
-        const pulse = (Math.sin(time / 600) + 1) / 2;
-        map.setPaintProperty(WARS_HALO, "circle-radius", ["case", ["==", ["get", "war"], 1], 14 + 10 * pulse, 10 + 7 * pulse]);
-        map.setPaintProperty(WARS_HALO, "circle-opacity", 0.32 - 0.22 * pulse);
-      }
       frame = requestAnimationFrame(spin);
+      if (time - last < 33) return;
+      const dt = last ? Math.min(time - last, 100) : 33;
+      last = time;
+      if (movedRef.current || pointerInside || pausedRef.current || !onScreen || document.hidden) return;
+      if (projectionRef.current !== "globe" || prefersReducedMotion() || map.isMoving()) return;
+      const center = map.getCenter();
+      map.setCenter([center.lng + (SPIN_DEG_PER_S * dt) / 1000, center.lat]);
     };
     frame = requestAnimationFrame(spin);
 
     // Until the user moves the map, it keeps the whole world in view as the panel changes size.
     const resize = new ResizeObserver(() => {
       map.resize();
-      if (movedRef.current || !container.current) return;
+      if (movedRef.current) return;
       if (projectionRef.current === "mercator") map.fitBounds(WORLD, { padding: 8, animate: false });
-      else map.setZoom(globeZoom(container.current));
+      else map.setZoom(globeZoom(el));
     });
-    resize.observe(container.current);
+    resize.observe(el);
     return () => {
       canvas.removeEventListener("pointerenter", enter);
       canvas.removeEventListener("pointerleave", leave);
       cancelAnimationFrame(frame);
+      cancelAnimationFrame(pointerFrame);
+      seen.disconnect();
       resize.disconnect();
       map.remove();
       mapRef.current = null;
@@ -398,7 +436,7 @@ export default function MapCanvas({ changes, themeKey, locale, layers, events, c
     if (!center) return;
     const width = container.current.clientWidth;
     const offset: [number, number] = width > 640 ? [-Math.min(200, width / 4), 0] : [0, -container.current.clientHeight / 5];
-    map.easeTo({ center, offset, duration: prefersReducedMotion() ? 0 : 1200 });
+    map.easeTo({ center, offset, duration: prefersReducedMotion() ? 0 : 1000 });
     // Only a new pick moves the globe; events refreshing in the background must not.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focus, ready]);
@@ -413,8 +451,10 @@ export default function MapCanvas({ changes, themeKey, locale, layers, events, c
     map.setPaintProperty(FILL, "fill-color", fillExpression(changes, layers.performance));
     map.setPaintProperty("countries-line", "line-color", readColor("--map-stroke"));
     map.setPaintProperty(SELECTED, "line-color", readColor("--accent"));
-    for (const id of [CONFLICT_FILL, CONFLICT_LINE]) map.setPaintProperty(id, id === CONFLICT_FILL ? "fill-color" : "line-color", readColor("--map-conflict"));
+    map.setPaintProperty(CONFLICT_FILL, "fill-color", readColor("--map-conflict"));
+    map.setPaintProperty(CONFLICT_LINE, "line-color", readColor("--map-conflict"));
     for (const id of [WARS, WARS_HALO]) map.setPaintProperty(id, "circle-color", readColor("--map-conflict"));
+    map.setPaintProperty(WARS_HALO, "circle-stroke-color", readColor("--map-conflict"));
     map.setPaintProperty(FIGHTING, "circle-color", readColor("--map-fighting"));
     map.setPaintProperty(CHOKE, "circle-color", readColor("--bg"));
     map.setPaintProperty(CHOKE, "circle-stroke-color", readColor("--map-choke"));
@@ -437,8 +477,11 @@ export default function MapCanvas({ changes, themeKey, locale, layers, events, c
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !ready) return;
-    map.setFilter(SELECTED, ["==", ["get", "iso"], selectedIso ?? ""]);
+    if (!map || !ready || !selectedIso) return;
+    map.setFeatureState({ source: SOURCE, id: selectedIso }, { selected: true });
+    return () => {
+      if (mapRef.current?.getSource(SOURCE)) mapRef.current.setFeatureState({ source: SOURCE, id: selectedIso }, { selected: false });
+    };
   }, [selectedIso, ready]);
 
   useEffect(() => {
@@ -461,3 +504,6 @@ export default function MapCanvas({ changes, themeKey, locale, layers, events, c
 
   return <div ref={container} className="h-full w-full bg-[var(--map-space)]" data-ready={ready} data-projection={projection} />;
 }
+
+/** Re-renders only when its props change, not on every render of the panel around it. */
+export default memo(MapCanvas);

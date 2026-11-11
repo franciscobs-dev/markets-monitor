@@ -13,6 +13,13 @@ const SECTIONS = [
   { href: "/mercados", key: "nav.markets" },
 ] as const;
 
+/** The data-sources footer; the full-page globe leaves it out so the page does not scroll. */
+export function SiteFooter({ text }: { text: string }) {
+  const pathname = usePathname();
+  if (pathname.startsWith("/mapa")) return null;
+  return <footer className="border-t border-line px-3 py-2 text-xs text-muted">{text}</footer>;
+}
+
 /** The site's sections, as tabs under the header. */
 export function SectionNav() {
   const t = useT();

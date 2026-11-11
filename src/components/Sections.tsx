@@ -9,14 +9,19 @@ import { NewsPanel } from "./NewsPanel";
 import { Panel } from "./Panel";
 import { Watchlist } from "./Watchlist";
 
-/** The globe, filling the screen under the header. */
+/**
+ * The globe, edge to edge in whatever room is left under the header: the
+ * main element grows to fill the page and the map is laid absolutely inside
+ * it, so the page itself never scrolls.
+ */
 export function MapSection() {
   const t = useT();
   return (
-    <main className="p-3">
-      <Panel title={t("map.title")} className="h-[calc(100dvh-9.5rem)] min-h-[32rem]">
-        <MapPanel />
-      </Panel>
+    <main className="relative min-h-[24rem] flex-1">
+      <h1 className="sr-only">{t("map.title")}</h1>
+      <div className="absolute inset-0">
+        <MapPanel fullscreen />
+      </div>
     </main>
   );
 }
