@@ -33,6 +33,10 @@ test("ECB headlines are Europe, rates, and link to EUR/USD", () => {
   });
 });
 
+test("an African country is Middle East and Africa", () => {
+  expect(tag("US warns Madagascar over growing military ties with Russia").regions).toEqual(["americas", "europe", "mea"]);
+});
+
 test("a headline with nothing recognisable has no tags", () => {
   // "Poundland" is not "pound": matching is whole-word.
   expect(tag("Poundland set for more time to secure a rescue deal")).toEqual({ regions: [], assetClasses: [], instrumentIds: [] });

@@ -53,7 +53,7 @@ const RULES: Rule[] = [
   country(["Australia", "Australian"], "asia", "msci-au"),
   country(["Asia", "Asian", "Indonesia", "Vietnam", "Thailand", "Philippines", "Malaysia", "New Zealand"], "asia"),
   country(["South Africa", "South African"], "mea", "msci-za"),
-  country(["Middle East", "Israel", "Israeli", "Iran", "Iranian", "Gaza", "Lebanon", "Syria", "Iraq", "Yemen", "Saudi", "Saudi Arabia", "UAE", "Dubai", "Qatar", "Gulf", "Turkey", "Turkish", "Egypt", "Nigeria", "Africa", "African", "Kenya"], "mea"),
+  country(["Middle East", "Israel", "Israeli", "Iran", "Iranian", "Gaza", "Lebanon", "Syria", "Iraq", "Yemen", "Saudi", "Saudi Arabia", "UAE", "Dubai", "Qatar", "Gulf", "Turkey", "Turkish", "Egypt", "Nigeria", "Africa", "African", "Kenya", "Ethiopia", "Madagascar", "Morocco", "Algeria", "Ghana", "Sudan", "Libya", "Jordan"], "mea"),
 
   // Equity indices.
   { pattern: words(["S&P 500", "S&P"]), regions: ["americas"], classes: ["index"], instruments: ["sp500"] },

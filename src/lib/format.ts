@@ -57,3 +57,18 @@ export function formatAsOf(iso: string, locale: Locale, now: Date = new Date(), 
   const month = new Intl.DateTimeFormat(INTL_LOCALE[locale], { timeZone, month: "short" }).format(date).replace(/\.$/, "");
   return locale === "en" ? `${month} ${day}` : `${day} ${month}`;
 }
+
+/** Age of a headline: "agora", "há 5 min", "há 3 h"; after a day, the date. */
+export function formatRelative(iso: string, locale: Locale, now: Date = new Date(), timeZone?: string): string {
+  const time = Date.parse(iso);
+  if (Number.isNaN(time)) return "—";
+  const minutes = Math.floor((now.getTime() - time) / 60_000);
+  if (minutes < 1) return locale === "pt" ? "agora" : "just now";
+  const rtf = new Intl.RelativeTimeFormat(INTL_LOCALE[locale], { numeric: "always", style: "short" });
+  // Abbreviations end with a dot in some locales ("5 min. ago"); the dot adds nothing here.
+  const clean = (text: string) => text.replace(/\.(?=\s|$)/g, "");
+  if (minutes < 60) return clean(rtf.format(-minutes, "minute"));
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return clean(rtf.format(-hours, "hour"));
+  return formatAsOf(iso, locale, now, timeZone);
+}

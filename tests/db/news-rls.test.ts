@@ -14,6 +14,7 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   await adminClient().from("news_items").delete().eq("id", id);
+  await adminClient().from("news_sources").delete().eq("source_id", "rls-test");
 });
 
 test("a signed-in user can read news items", async () => {

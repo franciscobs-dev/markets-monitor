@@ -5,6 +5,21 @@ As páginas de termos não estavam acessíveis desse ambiente; as frases sobre
 licenças vêm de resultados de pesquisa e **têm de ser relidas na fonte antes de
 qualquer uso além de desenvolvimento pessoal**.
 
+## Notícias (fase 2)
+
+Verificado em 2026-11-11.
+
+| Fonte | Estado da verificação |
+|---|---|
+| BBC Business, BBC World (`feeds.bbci.co.uk`) | pedidos reais, RSS 2.0, 52 e 23 itens; resposta gravada em `tests/fixtures/news/` |
+| GDELT DOC 2.0 (`api.gdeltproject.org`) | pedidos reais devolveram 429 ("one every 5 seconds") e ligações cortadas a partir do IP partilhado do ambiente de desenvolvimento; formato de sucesso segundo a documentação, não observado |
+| The Guardian, CNBC, Federal Reserve, BCE | não verificado: rede do ambiente de desenvolvimento não os permitiu; seguem o padrão RSS/Atom |
+
+Os termos da BBC para feeds RSS (no próprio feed: "see
+https://www.bbc.co.uk/usingthebbc/terms-of-use/#15metadataandrssfeeds")
+tratam da reutilização de títulos e ligações; não foram lidos na fonte. Como
+nos dados de mercado, rever os termos de cada feed antes de uso não pessoal.
+
 ## Resumo
 
 | Fornecedor | Classes | Chave | Limite/min | Limite/dia | Custo por símbolo | Atraso |

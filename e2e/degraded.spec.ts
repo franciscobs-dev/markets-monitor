@@ -36,5 +36,5 @@ test("with the provider failing and no cache, cells show 'indisponível' and the
   await markets(page).getByRole("tab", { name: "Forex" }).click();
   await expect(markets(page).getByRole("row", { name: /EUR\/USD/ })).toContainText("indisponível");
   await expect(page.getByRole("heading", { name: "Watchlist" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Notícias" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Notícias", exact: true })).toBeVisible();
 });

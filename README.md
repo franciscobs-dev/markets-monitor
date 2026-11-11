@@ -1,10 +1,10 @@
 # Markets Monitor
 
 Painel de mercados globais para acompanhamento profissional: mapa-múndi com o
-desempenho por país, cotações por classe de ativo, watchlists por utilizador e
-página de detalhe com histórico. Esta é a fase 1; notícias, camadas
-geopolíticas do mapa, alertas e calendário económico vêm nas fases seguintes
-(ver `docs/superpowers/specs/`).
+desempenho por país, cotações por classe de ativo, watchlists por utilizador,
+página de detalhe com histórico e feed de notícias ("Última hora" e "Mais
+quentes"). Fases 1 e 2 feitas; camadas geopolíticas do mapa, alertas e
+calendário económico vêm nas fases seguintes (ver `docs/superpowers/specs/`).
 
 ## Antes de usar com outras pessoas
 
@@ -16,6 +16,26 @@ restantes licenças em [`docs/providers.md`](docs/providers.md).
 Os "índices" são ETFs cotados em dólares nos EUA (por exemplo, S&P 500 via
 SPY, Alemanha via EWG). A variação é a do ETF em USD durante a sessão de Nova
 Iorque, não a do índice local.
+
+## Notícias
+
+Fontes em `src/lib/news/sources.ts`: BBC Business e World, The Guardian
+Business e World, CNBC, Federal Reserve, BCE (RSS) e GDELT (cobertura
+mundial). Acrescentar um feed RSS é acrescentar uma linha a esse ficheiro.
+
+- Cada fonte é relida no máximo a cada 5 minutos, e só quando alguém tem o
+  site aberto. Uma fonte que falha espera 5 minutos e aparece no rodapé do
+  painel ("Sem resposta de: …").
+- Guarda-se só título, fonte, hora e ligação. Notícias com mais de 48 horas
+  são apagadas.
+- "Última hora": publicada há menos de 30 minutos.
+- "Mais quentes": a mesma história vinda de várias fontes, ordenada por número
+  de fontes e recência.
+- Etiquetas de região, classe e ativo são automáticas, por palavras-chave, e
+  podem errar.
+- GDELT aceita um pedido a cada 5 segundos por IP e responde 429 quando
+  excedido; em IPs partilhados (alguns servidores na cloud) pode falhar com
+  frequência.
 
 ## Requisitos
 

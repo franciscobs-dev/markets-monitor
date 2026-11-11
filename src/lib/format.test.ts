@@ -1,4 +1,4 @@
-import { formatAsOf, formatChange, formatPct, formatPrice } from "./format";
+import { formatAsOf, formatChange, formatPct, formatPrice, formatRelative } from "./format";
 
 const now = new Date("2026-11-10T18:00:00Z");
 
@@ -47,4 +47,19 @@ test("a date-only value shows its own calendar date in every time zone, never a 
     expect(formatAsOf("2026-11-09T00:00:00.000Z", "en", sameDay, zone, true)).toBe("Nov 9");
   }
   expect(formatAsOf("2026-11-09T00:00:00.000Z", "pt", sameDay, "Europe/Lisbon", true)).toBe("9 nov");
+});
+
+test("formatRelative: just now, minutes, hours, then the date", () => {
+  const at = new Date("2026-11-11T12:00:00Z");
+  expect(formatRelative("2026-11-11T11:59:40Z", "pt", at)).toBe("agora");
+  expect(formatRelative("2026-11-11T11:59:40Z", "en", at)).toBe("just now");
+  expect(formatRelative("2026-11-11T11:55:00Z", "pt", at)).toBe("há 5 min");
+  expect(formatRelative("2026-11-11T09:00:00Z", "pt", at)).toBe("há 3 h");
+  expect(formatRelative("2026-11-11T11:55:00Z", "en", at)).toBe("5 min ago");
+  expect(formatRelative("2026-11-09T09:00:00Z", "pt", at, "UTC")).toBe("9 nov");
+  expect(formatRelative("bad", "pt", at)).toBe("—");
+});
+
+test("formatRelative of a time slightly in the future is 'just now'", () => {
+  expect(formatRelative("2026-11-11T12:00:30Z", "en", new Date("2026-11-11T12:00:00Z"))).toBe("just now");
 });
