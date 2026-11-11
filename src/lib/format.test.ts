@@ -8,13 +8,14 @@ test("formatPct(0,'pt') === '0,00%'", () => expect(formatPct(0, "pt")).toBe("0,0
 test("a value that rounds to zero has no sign", () => expect(formatPct(-0.001, "en")).toBe("0.00%"));
 
 test("formatChange always carries a sign, except for zero", () => {
-  expect(formatChange(1.234, "pt")).toBe("+1,23");
-  expect(formatChange(-1.234, "en")).toBe("−1.23");
-  expect(formatChange(0, "en")).toBe("0.00");
+  expect(formatChange(1.234, "pt", 100)).toBe("+1,23");
+  expect(formatChange(-1.234, "en", 100)).toBe("−1.23");
+  expect(formatChange(0, "en", 100)).toBe("0.00");
 });
 
-test("formatChange keeps four decimals for small moves", () => {
-  expect(formatChange(0.0021, "en")).toBe("+0.0021");
+test("formatChange uses the decimals of its price: four below 10, two from 10 up", () => {
+  expect(formatChange(0.0021, "en", 1.1214)).toBe("+0.0021");
+  expect(formatChange(-0.46, "en", 32.15)).toBe("−0.46");
 });
 
 test("formatPrice uses two decimals from 10 up and four below", () => {

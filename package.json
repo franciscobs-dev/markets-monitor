@@ -9,7 +9,8 @@
     "lint": "eslint",
     "test": "vitest run",
     "typecheck": "next typegen && tsc --noEmit",
-    "test:e2e": "playwright test --trace off"
+    "test:e2e": "playwright test --trace off",
+    "postinstall": "node scripts/copy-map-worker.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

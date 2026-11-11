@@ -14,7 +14,7 @@ const db = vi.hoisted(() => ({
   items: {} as Record<string, unknown[]>,
   failAdd: false,
   failRemove: false,
-  addItem: null as unknown as ReturnType<typeof vi.fn>,
+  addItem: (async () => {}) as (listId: string, instrumentId: string, position: number) => Promise<void>,
 }));
 
 vi.mock("@/lib/watchlists", async () => {

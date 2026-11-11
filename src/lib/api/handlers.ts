@@ -20,7 +20,8 @@ export type ApiDeps = {
 const json = (body: unknown, status = 200) =>
   Response.json(body, { status, headers: { "cache-control": "private, no-store" } });
 
-const toPublic = ({ id, name, assetClass, country, currency, exchange }: Instrument): PublicInstrument => ({
+/** Drops the provider symbols from an instrument. */
+export const toPublic = ({ id, name, assetClass, country, currency, exchange }: Instrument): PublicInstrument => ({
   id, name, assetClass, country, currency, exchange,
 });
 

@@ -20,36 +20,35 @@ export function InstrumentSearch({ label, placeholder, onSelect, className = "" 
   const t = useT();
   const listId = useId();
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<PublicInstrument[] | null>(null);
+  // Results remember the query they answer; they are shown only while that query is still in the box.
+  const [found, setFound] = useState<{ query: string; items: PublicInstrument[] } | null>(null);
   const [active, setActive] = useState(-1);
   const latest = useRef(0);
+  const q = query.trim();
+  const results = found && q !== "" && found.query === q ? found.items : null;
 
   useEffect(() => {
-    const q = query.trim();
     const request = ++latest.current;
-    if (!q) {
-      setResults(null);
-      return;
-    }
+    if (!q) return;
     const timer = setTimeout(async () => {
       try {
         const response = await fetch(`/api/instruments?q=${encodeURIComponent(q)}`);
         const body = response.ok ? ((await response.json()) as { instruments: PublicInstrument[] }) : { instruments: [] };
         // An answer to a query that has since changed is dropped.
         if (request !== latest.current) return;
-        setResults(body.instruments.slice(0, MAX_RESULTS));
+        setFound({ query: q, items: body.instruments.slice(0, MAX_RESULTS) });
         setActive(-1);
       } catch {
-        if (request === latest.current) setResults([]);
+        if (request === latest.current) setFound({ query: q, items: [] });
       }
     }, DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [query]);
+  }, [q]);
 
   const open = results !== null;
   const close = () => {
     latest.current += 1;
-    setResults(null);
+    setFound(null);
     setActive(-1);
   };
   const choose = (instrument: PublicInstrument) => {

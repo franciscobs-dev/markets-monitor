@@ -40,7 +40,11 @@ export function WatchlistManager() {
     const draft = drafts[list.id];
     if (draft === undefined) return;
     if (await run(async () => renameWatchlist(list.id, validateName(draft)))) {
-      setDrafts(({ [list.id]: _saved, ...rest }) => rest);
+      setDrafts((current) => {
+        const rest = { ...current };
+        delete rest[list.id];
+        return rest;
+      });
     }
   }
 

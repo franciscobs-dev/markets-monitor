@@ -35,7 +35,7 @@ export function MarketTabs() {
 
   return (
     <div>
-      <div role="tablist" aria-label={t("panel.markets")} onKeyDown={onKeyDown} className="flex gap-1 overflow-x-auto border-b border-line px-2">
+      <div role="tablist" aria-label={t("panel.markets")} onKeyDown={onKeyDown} className="relative flex gap-1 overflow-x-auto border-b border-line px-2">
         {ASSET_CLASSES.map((assetClass) => {
           const selected = assetClass === active;
           return (
@@ -47,7 +47,7 @@ export function MarketTabs() {
           );
         })}
       </div>
-      <div role="tabpanel" id="market-tabpanel" aria-labelledby={`tab-${active}`}>
+      <div role="tabpanel" id="market-tabpanel" aria-labelledby={`tab-${active}`} tabIndex={0} className="max-h-[30rem] overflow-y-auto">
         <QuoteTable instruments={instruments.filter((i) => i.assetClass === active)} />
       </div>
     </div>

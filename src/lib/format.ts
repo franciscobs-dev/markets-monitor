@@ -26,9 +26,12 @@ export function formatPrice(n: number, locale: Locale, assetClass?: AssetClass):
   return fixed(n, locale, Math.abs(n) < 10 ? 4 : 2);
 }
 
-/** Absolute change, always signed except for zero. */
-export function formatChange(n: number, locale: Locale): string {
-  return signed(n, locale, Math.abs(n) < 1 && n !== 0 ? 4 : 2);
+/**
+ * Absolute change, always signed except for zero. It uses the same number of
+ * decimals as the price it belongs to, so the two columns read together.
+ */
+export function formatChange(n: number, locale: Locale, price: number): string {
+  return signed(n, locale, Math.abs(price) < 10 ? 4 : 2);
 }
 
 /** Percentage change, always signed except for zero. */

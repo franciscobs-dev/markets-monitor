@@ -21,7 +21,7 @@ export function TickerBar({ ids = TICKER_IDS }: { ids?: string[] }) {
   const { quotes } = useQuotes(shown);
 
   return (
-    <ul className="flex min-h-9 items-stretch overflow-x-auto border-b border-line bg-panel text-[0.8125rem]">
+    <ul className="relative flex min-h-9 items-stretch overflow-x-auto border-b border-line bg-panel text-[0.8125rem]">
       {shown.map((instrument) => {
         const quote = quotes.get(instrument.id);
         return (

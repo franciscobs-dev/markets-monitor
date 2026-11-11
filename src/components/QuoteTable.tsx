@@ -51,7 +51,7 @@ export function QuoteTable({ instruments, onRemove, now, timeZone }: {
     return (
       <>
         <td className="num px-3 py-2 font-medium">{formatPrice(quote.price, locale, instrument.assetClass)}</td>
-        <td className={`num px-3 py-2 ${tone}`}>{formatChange(quote.change, locale)}</td>
+        <td className={`num hidden px-3 py-2 sm:table-cell ${tone}`}>{formatChange(quote.change, locale, quote.price)}</td>
         <td className="num px-3 py-2"><span className={tone}>{formatPct(quote.changePct, locale)}</span></td>
         <td className="num px-3 py-2 text-muted">
           {quote.delayed && <span className="mr-1.5 rounded border border-line px-1 text-[0.6875rem] text-muted">{t("table.delayed")}</span>}
@@ -63,17 +63,18 @@ export function QuoteTable({ instruments, onRemove, now, timeZone }: {
   };
 
   return (
-    <div className="overflow-x-auto">
+    // relative: keeps visually hidden labels inside the scroll area, so they cannot widen the page.
+    <div className="relative overflow-x-auto">
       {error && quotes.size === 0 && <p role="alert" className="px-3 py-2 text-down">{t("table.error")}</p>}
       <table className="w-full border-collapse" aria-busy={loading}>
         <thead>
-          <tr className="border-b border-line text-xs text-muted">
-            <th scope="col" className="px-3 py-2 text-left font-medium">{t("table.name")}</th>
-            <th scope="col" className="num px-3 py-2 font-medium">{t("table.last")}</th>
-            <th scope="col" className="num px-3 py-2 font-medium">{t("table.change")}</th>
-            <th scope="col" className="num px-3 py-2 font-medium">{t("table.changePct")}</th>
-            <th scope="col" className="num px-3 py-2 font-medium">{t("table.time")}</th>
-            {onRemove && <th scope="col" className="w-8 px-1 py-2"><span className="sr-only">{t("table.actions")}</span></th>}
+          <tr className="text-xs text-muted">
+            <th scope="col" className="sticky top-0 z-[1] border-b border-line bg-panel px-3 py-2 text-left font-medium">{t("table.name")}</th>
+            <th scope="col" className="num sticky top-0 z-[1] border-b border-line bg-panel px-3 py-2 font-medium">{t("table.last")}</th>
+            <th scope="col" className="num sticky top-0 z-[1] hidden border-b border-line bg-panel px-3 py-2 font-medium sm:table-cell">{t("table.change")}</th>
+            <th scope="col" className="num sticky top-0 z-[1] border-b border-line bg-panel px-3 py-2 font-medium">{t("table.changePct")}</th>
+            <th scope="col" className="num sticky top-0 z-[1] border-b border-line bg-panel px-3 py-2 font-medium">{t("table.time")}</th>
+            {onRemove && <th scope="col" className="sticky top-0 z-[1] w-8 border-b border-line bg-panel px-1 py-2"><span className="sr-only">{t("table.actions")}</span></th>}
           </tr>
         </thead>
         <tbody>
