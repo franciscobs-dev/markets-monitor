@@ -6,7 +6,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "vitest run",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test:e2e": "playwright test --trace off"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
