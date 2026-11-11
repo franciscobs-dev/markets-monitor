@@ -17,9 +17,15 @@ export function NewsPanel() {
   const [assetClass, setAssetClass] = useState<AssetClass | "">("");
 
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+    const keys: Record<string, View> = {
+      ArrowRight: view === "latest" ? "hot" : "latest",
+      ArrowLeft: view === "latest" ? "hot" : "latest",
+      Home: "latest",
+      End: "hot",
+    };
+    const next = keys[event.key];
+    if (!next) return;
     event.preventDefault();
-    const next = view === "latest" ? "hot" : "latest";
     setView(next);
     document.getElementById(`news-tab-${next}`)?.focus();
   };

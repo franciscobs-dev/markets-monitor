@@ -83,3 +83,24 @@ test("safeUrl accepts only absolute http and https links", () => {
     expect(safeUrl(bad)).toBeNull();
   }
 });
+
+test("text with < and > that is not a tag is kept", () => {
+  expect(cleanText("Yields &lt;4% as stocks &gt;5% higher")).toBe("Yields <4% as stocks >5% higher");
+});
+
+test("zone abbreviations and dates without a zone are read correctly", () => {
+  const rss = (date: string) => `<rss><channel><item><title>T</title><link>https://a.test/x</link><pubDate>${date}</pubDate></item></channel></rss>`;
+  expect(parseRss(rss("Wed, 11 Nov 2026 10:00:00 BST"), "X", NOW)[0].publishedAt).toBe("2026-11-11T09:00:00.000Z");
+  expect(parseRss(rss("Wed, 11 Nov 2026 10:00:00 CET"), "X", NOW)[0].publishedAt).toBe("2026-11-11T09:00:00.000Z");
+  expect(parseRss(rss("Wed, 11 Nov 2026 06:00:00 EST"), "X", NOW)[0].publishedAt).toBe("2026-11-11T11:00:00.000Z");
+  expect(parseRss(rss("2026-11-11T10:00:00"), "X", NOW)[0].publishedAt).toBe("2026-11-11T10:00:00.000Z");
+});
+
+test("a GDELT body of null is a NewsSourceError", () => {
+  expect(() => parseGdelt("null", NOW)).toThrow(NewsSourceError);
+});
+
+test("a GDELT date in the future is clamped", () => {
+  const body = JSON.stringify({ articles: [{ url: "https://a.test/x", title: "T", seendate: "20991231T000000Z", domain: "a.test" }] });
+  expect(parseGdelt(body, NOW)[0].publishedAt).toBe(NOW.toISOString());
+});

@@ -1,45 +1,31 @@
 import { XMLParser } from "fast-xml-parser";
+import { cleanText, safeUrl } from "./text";
 import { NewsSourceError, type RawItem } from "./types";
 
-const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+export { cleanText, safeUrl } from "./text";
 
-/** Plain text from a feed field: script/style blocks and tags removed, entities decoded, spaces collapsed. */
-export function cleanText(value: unknown): string {
-  let text = typeof value === "string" ? value : value == null ? "" : String(value);
-  // Entities first, so an encoded tag (&lt;b&gt;) is removed like a literal one.
-  for (let pass = 0; pass < 2; pass += 1) {
-    text = text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, code: string) => {
-      if (code[0] === "#") {
-        const n = code[1].toLowerCase() === "x" ? parseInt(code.slice(2), 16) : parseInt(code.slice(1), 10);
-        return Number.isFinite(n) && n > 0 && n < 0x110000 ? String.fromCodePoint(n) : "";
-      }
-      return ENTITIES[code.toLowerCase()] ?? whole;
-    });
-  }
-  return text
-    .replace(/<(script|style)[\s\S]*?<\/\1>/gi, "")
-    .replace(/<[^>]*>/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
+/** Offsets of zone abbreviations that `Date` does not understand on its own. */
+const ZONES: Record<string, string> = {
+  UT: "+0000", UTC: "+0000", GMT: "+0000", Z: "+0000", BST: "+0100", IST: "+0100", WET: "+0000", WEST: "+0100",
+  CET: "+0100", CEST: "+0200", EET: "+0200", EEST: "+0300", MSK: "+0300", JST: "+0900", KST: "+0900", HKT: "+0800",
+  SGT: "+0800", AEST: "+1000", AEDT: "+1100", EST: "-0500", EDT: "-0400", CST: "-0600", CDT: "-0500",
+  MST: "-0700", MDT: "-0600", PST: "-0800", PDT: "-0700",
+};
 
-/** The link if it is an absolute http(s) URL, otherwise null. Anything else (javascript:, data:, relative) is refused. */
-export function safeUrl(value: unknown): string | null {
-  if (typeof value !== "string") return null;
-  try {
-    const url = new URL(value.trim());
-    if ((url.protocol === "http:" || url.protocol === "https:") && url.hostname) return url.toString();
-  } catch {
-    // not an absolute URL
-  }
-  return null;
+/** Feed date text in a form `Date` reads the same everywhere: known zone names become offsets, no zone means UTC. */
+function normaliseDate(text: string): string {
+  const named = /^(.*\d{1,2}:\d{2}(?::\d{2})?)\s+([A-Z]{1,4})$/.exec(text);
+  if (named && ZONES[named[2]]) return `${named[1]} ${ZONES[named[2]]}`;
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(text)) return `${text}Z`;
+  if (/\d{1,2}:\d{2}(:\d{2})?$/.test(text)) return `${text} +0000`;
+  return text;
 }
 
 /** ISO time of a feed date; a future date becomes `now`; an unreadable one gives null. */
 function toIso(value: unknown, now: Date): string | null {
   const text = cleanText(value);
   if (!text) return null;
-  const date = new Date(text);
+  const date = new Date(normaliseDate(text));
   if (Number.isNaN(date.getTime())) return null;
   return (date > now ? now : date).toISOString();
 }
@@ -96,6 +82,8 @@ export function parseRss(xml: string, source: string, now: Date): RawItem[] {
     const publishedAt = toIso(entry.date, now);
     if (title && url && publishedAt) items.push({ title, url, source, publishedAt });
   }
+  // A feed full of entries that cannot be read is broken, not quiet.
+  if (entries.length > 0 && items.length === 0) throw new NewsSourceError("feed has entries but none could be read");
   return items;
 }
 
@@ -116,6 +104,7 @@ export function parseGdelt(body: string, now: Date): RawItem[] {
     // GDELT answers rate limits and query errors with plain text.
     throw new NewsSourceError(`GDELT error: ${body.slice(0, 80)}`);
   }
+  if (doc === null || typeof doc !== "object") throw new NewsSourceError("GDELT returned no object");
   const articles = (doc as { articles?: unknown }).articles;
   if (!Array.isArray(articles)) return [];
   const items: RawItem[] = [];
@@ -126,5 +115,6 @@ export function parseGdelt(body: string, now: Date): RawItem[] {
     const source = cleanText(article.domain);
     if (title && url && publishedAt && source) items.push({ title, url, source, publishedAt });
   }
+  if (articles.length > 0 && items.length === 0) throw new NewsSourceError("GDELT articles could not be read");
   return items;
 }

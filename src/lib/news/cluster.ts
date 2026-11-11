@@ -1,3 +1,4 @@
+import { outletOf } from "./text";
 import type { NewsItem } from "./types";
 
 /** Minimum share of significant words two headlines must have in common to be the same story. */
@@ -14,6 +15,21 @@ const STOP_WORDS = new Set(
     .split(" "),
 );
 
+/**
+ * Words found in many unrelated market headlines. They do not identify a
+ * story, so they are ignored when comparing headlines ("US stocks fall" and
+ * "Asian stocks fall" are different stories).
+ */
+const GENERIC_WORDS = new Set(
+  ("stock share market price fall rise jump drop gain slide slump surge climb rally trade trading investor " +
+    "update live week day year today news report global world economy economic deal plan percent record high low")
+    .split(" "),
+);
+/** A headline needs this many distinguishing words to be compared at all. */
+const MIN_WORDS = 3;
+/** Two headlines must share at least this many words. */
+const MIN_SHARED = 2;
+
 /** Significant words of a headline: lowercase, at least 3 characters, no stop words, a plural "s" removed. */
 export function tokens(title: string): Set<string> {
   const result = new Set<string>();
@@ -24,34 +40,45 @@ export function tokens(title: string): Set<string> {
   return result;
 }
 
-function jaccard(a: Set<string>, b: Set<string>): number {
+/** The words that tell one story from another: significant words minus generic market vocabulary. */
+function distinctive(title: string): Set<string> {
+  const result = new Set<string>();
+  for (const word of tokens(title)) if (!GENERIC_WORDS.has(word)) result.add(word);
+  return result;
+}
+
+function sharedCount(a: Set<string>, b: Set<string>): number {
   let shared = 0;
   for (const word of a) if (b.has(word)) shared += 1;
-  return shared / (a.size + b.size - shared);
+  return shared;
+}
+
+function similar(a: Set<string>, b: Set<string>): boolean {
+  if (a.size < MIN_WORDS || b.size < MIN_WORDS) return false;
+  const shared = sharedCount(a, b);
+  return shared >= MIN_SHARED && shared / (a.size + b.size - shared) >= SIMILARITY;
 }
 
 export type Cluster = { lead: NewsItem; items: NewsItem[]; sources: string[]; score: number };
 
 /**
  * Groups headlines about the same story and ranks the groups by how many
- * distinct sources cover them, discounted by the age of the latest headline.
+ * distinct outlets cover them, discounted by the age of the latest headline.
+ * A headline joins a group only if it matches the group's lead (its newest
+ * headline), so loosely related stories cannot chain into one group.
  */
 export function clusterItems(items: NewsItem[], now: Date): Cluster[] {
   const newestFirst = [...items].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
   const groups: { members: { item: NewsItem; words: Set<string> }[] }[] = [];
 
   for (const item of newestFirst) {
-    const words = tokens(item.title);
+    const words = distinctive(item.title);
     const time = Date.parse(item.publishedAt);
-    // A headline with fewer than two significant words is too vague to match anything.
-    const group =
-      words.size < 2
-        ? undefined
-        : groups.find(({ members }) => {
-            const newest = Date.parse(members[0].item.publishedAt);
-            if (Math.abs(newest - time) > MAX_GAP_HOURS * 3_600_000) return false;
-            return members.some((m) => m.words.size >= 2 && jaccard(words, m.words) >= SIMILARITY);
-          });
+    const group = groups.find(({ members }) => {
+      const lead = members[0];
+      if (Math.abs(Date.parse(lead.item.publishedAt) - time) > MAX_GAP_HOURS * 3_600_000) return false;
+      return similar(words, lead.words);
+    });
     if (group) group.members.push({ item, words });
     else groups.push({ members: [{ item, words }] });
   }
@@ -59,7 +86,10 @@ export function clusterItems(items: NewsItem[], now: Date): Cluster[] {
   return groups
     .map(({ members }) => {
       const lead = members[0].item;
-      const sources = [...new Set(members.map((m) => m.item.source))].sort();
+      // One name per outlet: an outlet's several feeds, or its articles seen via GDELT, count once.
+      const byOutlet = new Map<string, string>();
+      for (const { item } of members) if (!byOutlet.has(outletOf(item.url))) byOutlet.set(outletOf(item.url), item.source);
+      const sources = [...byOutlet.values()].sort();
       const ageHours = Math.max(0, (now.getTime() - Date.parse(lead.publishedAt)) / 3_600_000);
       return { lead, items: members.map((m) => m.item), sources, score: sources.length * 0.5 ** (ageHours / HALF_LIFE_HOURS) };
     })

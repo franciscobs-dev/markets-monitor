@@ -25,7 +25,8 @@ export async function fetchFakeSource(source: NewsSource, now: Date): Promise<Ra
   return STORIES.filter((story) => story.source === source.name).map((story) => ({
     title: story.title,
     source: story.source,
-    url: `https://example.com/news/${encodeURIComponent(story.title)}`,
+    // One host per fake outlet: outlets are told apart by domain.
+    url: `https://${source.id}.example/news/${encodeURIComponent(story.title)}`,
     publishedAt: new Date(now.getTime() - story.minutesAgo * 60_000).toISOString(),
   }));
 }

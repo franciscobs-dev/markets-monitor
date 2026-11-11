@@ -5,7 +5,7 @@ const NOW = new Date("2026-11-11T12:00:00Z");
 const hoursAgo = (h: number) => new Date(NOW.getTime() - h * 3_600_000).toISOString();
 let n = 0;
 const item = (title: string, source: string, ageHours: number): NewsItem => ({
-  id: `i${n++}`, title, source, url: `https://x.test/${n}`, publishedAt: hoursAgo(ageHours), fetchedAt: NOW.toISOString(),
+  id: `i${n++}`, title, source, url: `https://${source.toLowerCase().replace(/[^a-z0-9]/g, "")}.test/${n}`, publishedAt: hoursAgo(ageHours), fetchedAt: NOW.toISOString(),
   regions: [], assetClasses: [], instrumentIds: [],
 });
 
@@ -63,4 +63,27 @@ test("a widely covered story outranks a fresher single report", () => {
 test("titles with no significant words never join others", () => {
   const clusters = clusterItems([item("The end", "a", 1), item("The end", "b", 1)], NOW);
   expect(clusters).toHaveLength(2);
+});
+
+test("different stories that share only generic market words stay apart", () => {
+  expect(clusterItems([item("Asian stocks fall", "a", 1), item("US stocks fall", "b", 1)], NOW)).toHaveLength(2);
+  expect(clusterItems([item("Oil prices jump", "a", 1), item("Oil prices fall", "b", 1)], NOW)).toHaveLength(2);
+});
+
+test("no chaining: a headline must match the story's lead, not just any member", () => {
+  const clusters = clusterItems([
+    item("Tesla shares surge after record China deliveries", "a", 3),
+    item("Tesla China deliveries record lifts carmakers", "b", 2),
+    item("Carmakers lifted by tariff relief hopes in Europe", "c", 1),
+  ], NOW);
+  const tesla = clusters.find((c) => c.lead.title.startsWith("Tesla China"))!;
+  expect(tesla.sources).toEqual(["a", "b"]);
+});
+
+test("one outlet with several feeds counts once", () => {
+  const a = { ...item("Bank of Japan raises rates to 1%", "BBC Business", 1), url: "https://www.bbc.co.uk/news/1" };
+  const b = { ...item("Bank of Japan raises rates to 1% again", "BBC World", 0.5), url: "https://www.bbc.co.uk/news/2" };
+  const c = { ...item("Bank of Japan raises rates to 1%, yen jumps", "ft.com", 0.2), url: "https://www.ft.com/content/3" };
+  const [cluster] = clusterItems([a, b, c], NOW);
+  expect(cluster.sources).toHaveLength(2);
 });

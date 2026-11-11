@@ -1,11 +1,12 @@
 // @vitest-environment node
 import { createNewsHandler, type NewsApiDeps } from "@/lib/api/news";
+import { createMemoryNewsStore } from "@/lib/news/store";
 import type { NewsItem } from "@/lib/news/types";
 
 const NOW = new Date("2026-11-11T12:00:00Z");
 const minutesAgo = (m: number) => new Date(NOW.getTime() - m * 60_000).toISOString();
 const item = (id: string, title: string, source: string, ageMin: number, extra: Partial<NewsItem> = {}): NewsItem => ({
-  id, title, source, url: `https://x.test/${id}`, publishedAt: minutesAgo(ageMin), fetchedAt: NOW.toISOString(),
+  id, title, source, url: `https://${source.toLowerCase().replace(/[^a-z0-9]/g, "")}.test/${id}`, publishedAt: minutesAgo(ageMin), fetchedAt: NOW.toISOString(),
   regions: [], assetClasses: [], instrumentIds: [], ...extra,
 });
 
@@ -18,10 +19,12 @@ const ITEMS = [
 
 function setup(overrides: Partial<NewsApiDeps> = {}) {
   const refreshes: number[] = [];
+  const store = createMemoryNewsStore();
+  void store.upsertItems(ITEMS);
   const deps: NewsApiDeps = {
     getUser: async () => ({ id: "u" }),
     refresh: async () => { refreshes.push(1); },
-    listItems: async () => ITEMS,
+    listItems: (query) => store.listItems(query),
     getSourceStates: async () => new Map([
       ["bbc-business", { fetchedAt: NOW, failedAt: null, itemCount: 6 }],
       ["gdelt", { fetchedAt: null, failedAt: NOW, itemCount: 0 }],
@@ -50,7 +53,7 @@ test("latest: newest first, breaking flag under 30 minutes", async () => {
   expect(refreshes).toHaveLength(1);
   expect(body.items.map((i: { id: string }) => i.id)).toEqual(["3", "1", "2", "4"]);
   expect(body.items.map((i: { breaking: boolean }) => i.breaking)).toEqual([true, true, false, false]);
-  expect(body.items[0]).toMatchObject({ title: "ECB signals December rate cut", url: "https://x.test/3", source: "ft.com", sourceCount: 1 });
+  expect(body.items[0]).toMatchObject({ title: "ECB signals December rate cut", url: "https://ftcom.test/3", source: "ft.com", sourceCount: 1 });
 });
 
 test("hot: one entry per story, with how many sources cover it", async () => {
@@ -67,6 +70,31 @@ test("filters by region, class and instrument", async () => {
   expect(await ids("?class=commodity")).toEqual(["1", "2"]);
   expect(await ids("?instrument=btc")).toEqual(["4"]);
   expect(await ids("?region=europe&class=crypto")).toEqual([]);
+});
+
+test("filters and the time window are passed to the store, so old matching items are found", async () => {
+  const queries: unknown[] = [];
+  const { handler } = setup({ listItems: async (q) => { queries.push(q); return []; } });
+  await handler(get("?region=europe&class=rate&instrument=EURUSD"));
+  expect(queries[0]).toMatchObject({ region: "europe", assetClass: "rate", instrument: "eurusd", since: new Date(NOW.getTime() - 48 * 3_600_000) });
+  await handler(get("?view=hot"));
+  expect(queries[1]).toMatchObject({ since: new Date(NOW.getTime() - 24 * 3_600_000) });
+});
+
+test("a refresh that hangs does not hold the request", async () => {
+  vi.useFakeTimers();
+  const { handler } = setup({ refresh: () => new Promise(() => {}) });
+  const pending = handler(get());
+  await vi.advanceTimersByTimeAsync(12_001);
+  const response = await pending;
+  vi.useRealTimers();
+  expect(response.status).toBe(200);
+});
+
+test("breaking is under 30 minutes exactly", async () => {
+  const { handler } = setup({ listItems: async () => [item("a", "A", "s", 29), item("b", "B", "s", 31)] });
+  const body = await (await handler(get())).json();
+  expect(body.items.map((i: { breaking: boolean }) => i.breaking)).toEqual([true, false]);
 });
 
 test("limit caps the number of items", async () => {

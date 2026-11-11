@@ -91,7 +91,9 @@ const RULES: Rule[] = [
   { pattern: words(["wheat", "corn", "soybeans", "grain", "grains", "commodity", "commodities"]), classes: ["commodity"] },
 
   // Rates and central banks.
-  { pattern: words(["Fed", "Federal Reserve", "Powell", "FOMC"]), regions: ["americas"], classes: ["rate"] },
+  // "Fed" only with a capital: "fed up" is not the Federal Reserve.
+  { pattern: words(["Fed", "FOMC"], true), regions: ["americas"], classes: ["rate"] },
+  { pattern: words(["Federal Reserve", "Powell"]), regions: ["americas"], classes: ["rate"] },
   { pattern: words(["ECB", "Lagarde", "European Central Bank"]), regions: ["europe"], classes: ["rate", "forex"], instruments: ["eurusd"] },
   { pattern: words(["Bank of England", "BoE"]), regions: ["europe"], classes: ["rate", "forex"], instruments: ["gbpusd"] },
   { pattern: words(["Bank of Japan", "BoJ"]), regions: ["asia"], classes: ["rate", "forex"], instruments: ["usdjpy"] },

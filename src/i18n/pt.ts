@@ -42,6 +42,7 @@ export const pt = {
   "news.related": "Notícias relacionadas",
   "news.newTab": "(abre noutro separador)",
   "news.loading": "A carregar notícias",
+  "news.lastCollected": "Última recolha:",
   "news.note": "Títulos e ligações das fontes originais. Etiquetas automáticas, podem errar.",
   "region.americas": "Américas",
   "region.europe": "Europa",

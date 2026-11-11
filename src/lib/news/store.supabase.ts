@@ -61,13 +61,15 @@ export function createSupabaseNewsStore(client: SupabaseClient = createAdminClie
       check("delete old items", error);
     },
 
-    async listItems({ since, limit }) {
-      const { data, error } = await client
+    async listItems({ since, limit, region, assetClass, instrument }) {
+      let query = client
         .from("news_items")
         .select("id, url, title, source, published_at, fetched_at, regions, asset_classes, instrument_ids")
-        .gte("published_at", since.toISOString())
-        .order("published_at", { ascending: false })
-        .limit(limit);
+        .gte("published_at", since.toISOString());
+      if (region) query = query.contains("regions", [region]);
+      if (assetClass) query = query.contains("asset_classes", [assetClass]);
+      if (instrument) query = query.contains("instrument_ids", [instrument]);
+      const { data, error } = await query.order("published_at", { ascending: false }).limit(limit);
       check("read items", error);
       return (data ?? []).map((r) => fromRow(r as Row));
     },

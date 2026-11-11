@@ -1,4 +1,7 @@
-import type { NewsItem } from "./types";
+import type { AssetClass } from "../market/types";
+import type { NewsItem, Region } from "./types";
+
+export type NewsQuery = { since: Date; limit: number; region?: Region; assetClass?: AssetClass; instrument?: string };
 
 export type SourceState = { fetchedAt: Date | null; failedAt: Date | null; itemCount: number };
 
@@ -10,8 +13,8 @@ export interface NewsStore {
   /** Inserts new headlines; one already stored (same id) is left as it is. */
   upsertItems(items: NewsItem[]): Promise<void>;
   deleteOlderThan(at: Date): Promise<void>;
-  /** Newest first. */
-  listItems(query: { since: Date; limit: number }): Promise<NewsItem[]>;
+  /** Newest first, filtered before the limit is applied. */
+  listItems(query: NewsQuery): Promise<NewsItem[]>;
 }
 
 /** In-memory store, used by tests. */
@@ -36,9 +39,15 @@ export function createMemoryNewsStore(): NewsStore {
     async deleteOlderThan(at) {
       for (const [id, item] of items) if (Date.parse(item.publishedAt) < at.getTime()) items.delete(id);
     },
-    async listItems({ since, limit }) {
+    async listItems({ since, limit, region, assetClass, instrument }) {
       return [...items.values()]
-        .filter((i) => Date.parse(i.publishedAt) >= since.getTime())
+        .filter(
+          (i) =>
+            Date.parse(i.publishedAt) >= since.getTime() &&
+            (!region || i.regions.includes(region)) &&
+            (!assetClass || i.assetClasses.includes(assetClass)) &&
+            (!instrument || i.instrumentIds.includes(instrument)),
+        )
         .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
         .slice(0, limit);
     },

@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { mockFetch, renderWithProviders } from "@/test-utils";
 import { NewsList } from "./NewsList";
@@ -100,4 +100,35 @@ test("NewsList for an instrument asks for that instrument's news", async () => {
   renderWithProviders(<NewsList instrument="btc" limit={10} />);
   await screen.findByRole("link", { name: /ECB signals/ });
   expect(calls).toEqual(["/api/news?view=latest&instrument=btc&limit=10"]);
+});
+
+test("relative times move on even when the data does not change", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  renderWithProviders(<NewsList />);
+  const first = (await screen.findByRole("link", { name: /ECB signals/ })).closest("li")!;
+  expect(first).toHaveTextContent("há 5 min");
+  vi.setSystemTime(Date.now() + 60 * 60_000);
+  await act(async () => { await vi.advanceTimersByTimeAsync(61_000); });
+  expect(first).toHaveTextContent("há 1 h");
+  vi.useRealTimers();
+});
+
+test("when every source is down, the time of the last collection is shown", async () => {
+  body = {
+    items: [view("1", "Old headline", { publishedAt: ago(200) })],
+    sources: [
+      { id: "a", name: "A", ok: false, fetchedAt: "2026-11-11T08:15:00.000Z" },
+      { id: "b", name: "B", ok: false, fetchedAt: null },
+    ],
+  };
+  renderWithProviders(<NewsList />);
+  expect(await screen.findByText(/Última recolha/)).toHaveTextContent(/\d{1,2}:\d{2}|\d{1,2} \w{3}/);
+});
+
+test("the breaking badge is part of the link's name, and hot sources are readable", async () => {
+  renderWithProviders(<NewsPanel />);
+  expect(await screen.findByRole("link", { name: /Última hora.*ECB signals/ })).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("tab", { name: "Mais quentes" }));
+  expect(await screen.findByText(/3 fontes/)).toBeInTheDocument();
+  expect(screen.getByText("a, b, c")).toBeInTheDocument();
 });

@@ -93,3 +93,15 @@ test("items older than 48 hours are removed", async () => {
   await collector.refresh();
   expect((await store.listItems({ since: new Date(0), limit: 10 })).map((i) => i.title)).toEqual(["Fresh story"]);
 });
+
+test("the store filters by region, class and instrument before applying the limit", async () => {
+  const { collector, store } = setup({
+    a: async () => Array.from({ length: 30 }, (_, n) => raw(`Generic market headline number ${n}`, "A", new Date(T0.getTime() - n * 1000).toISOString())),
+    b: async () => [raw("Bitcoin slides below key level", "B", new Date(T0.getTime() - 3_600_000).toISOString())],
+  });
+  await collector.refresh();
+  const since = new Date(0);
+  expect((await store.listItems({ since, limit: 5, instrument: "btc" })).map((i) => i.title)).toEqual(["Bitcoin slides below key level"]);
+  expect((await store.listItems({ since, limit: 5, assetClass: "crypto" }))).toHaveLength(1);
+  expect((await store.listItems({ since, limit: 5, region: "europe" }))).toHaveLength(0);
+});

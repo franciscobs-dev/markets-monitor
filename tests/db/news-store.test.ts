@@ -43,3 +43,12 @@ test("source states are recorded", async () => {
 test("an empty list is a no-op", async () => {
   await expect(store.upsertItems([])).resolves.toBeUndefined();
 });
+
+test("filters run in the database", async () => {
+  await store.upsertItems([{ ...item(9, "2031-05-01T11:30:00.000Z"), regions: ["asia"], assetClasses: ["crypto"], instrumentIds: ["btc"] }]);
+  const since = new Date("2031-05-01T00:00:00Z");
+  const mine = (list: { id: string }[]) => list.map((i) => i.id).filter((id) => id.startsWith(tag));
+  expect(mine(await store.listItems({ since, limit: 500, instrument: "btc" }))).toEqual([`${tag}-9`]);
+  expect(mine(await store.listItems({ since, limit: 500, region: "asia", assetClass: "crypto" }))).toEqual([`${tag}-9`]);
+  expect(mine(await store.listItems({ since, limit: 500, region: "europe" }))).toEqual([`${tag}-2`]);
+});

@@ -43,6 +43,7 @@ export const en: Record<MessageKey, string> = {
   "news.related": "Related news",
   "news.newTab": "(opens in a new tab)",
   "news.loading": "Loading news",
+  "news.lastCollected": "Last collected:",
   "news.note": "Headlines and links from the original sources. Tags are automatic and can be wrong.",
   "region.americas": "Americas",
   "region.europe": "Europe",

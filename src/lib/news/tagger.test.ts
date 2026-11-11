@@ -55,3 +55,8 @@ test("'US' is matched only in capitals, so the pronoun 'us' is not the United St
   expect(tag("US jobs report beats forecasts").regions).toEqual(["americas"]);
   expect(tag("U.S. retail sales rise").regions).toEqual(["americas"]);
 });
+
+test("the verb 'fed' is not the Federal Reserve", () => {
+  expect(tag("Farmers fed up with new rules").regions).toEqual([]);
+  expect(tag("Fed minutes show split").regions).toEqual(["americas"]);
+});
